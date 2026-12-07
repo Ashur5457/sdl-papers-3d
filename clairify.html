@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>CLAIRify 3D 導讀</title>
+<meta name="description" content="Yoshikawa et al., Large language models for chemistry robotics (Autonomous Robots, 2023) 的互動式 3D 導讀">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=JetBrains+Mono:wght@400;600&family=Noto+Sans+TC:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body class="p-clairify">
+<div id="app">
+  <header id="top">
+    <a class="home" href="index.html" title="回到首頁">SDL<b>·</b>3D</a>
+    <select id="navSelect" aria-label="章節"></select>
+    <div class="paper">
+      <span class="pt">Large language models for chemistry robotics（CLAIRify）</span>
+      <span class="pc">Yoshikawa, Skreta, Darvish <i>et al.</i> · Autonomous Robots 47:1057–1086 (2023) · CC BY 4.0</span>
+    </div>
+    <nav class="links">
+      <a class="chip" href="https://doi.org/10.1007/s10514-023-10136-2" target="_blank" rel="noopener">論文 DOI</a>
+      <a class="chip" href="https://github.com/ac-rad/xdl-generation" target="_blank" rel="noopener">GitHub</a>
+      <a class="chip" href="https://ac-rad.github.io/clairify/" target="_blank" rel="noopener">專案網站</a>
+      <button class="tbtn" id="btnTheme" type="button" title="切換淺色／深色">◐</button>
+    </nav>
+  </header>
+
+  <nav id="nav" aria-label="章節">
+    <div class="nhead">依論文章節</div>
+    <ol></ol>
+    <p class="navfoot">← → 鍵切換章節。點 3D 物件或標籤看說明。</p>
+  </nav>
+
+  <main id="stage">
+    <canvas id="scene" aria-label="3D 實驗台：Franka Panda 8 自由度手臂與化學實驗器材"></canvas>
+    <div id="labels"></div>
+    <div class="viewbar">
+      <div class="seg" id="speed" role="group" aria-label="播放速度">
+        <button type="button" data-v="0.5" aria-pressed="false">0.5×</button>
+        <button type="button" data-v="1" aria-pressed="true">1×</button>
+        <button type="button" data-v="2" aria-pressed="false">2×</button>
+        <button type="button" data-v="4" aria-pressed="false">4×</button>
+      </div>
+      <button class="tbtn" id="btnStop" type="button">■ 停止</button>
+      <button class="tbtn" id="btnView" type="button">⟲ 視角</button>
+      <button class="tbtn" id="btnLabels" type="button" aria-pressed="true">標籤</button>
+    </div>
+    <div id="runbadge" hidden></div>
+    <aside id="card" hidden></aside>
+    <div id="caption"><div class="cap"></div></div>
+  </main>
+
+  <section id="reader" aria-live="polite">
+    <div id="rhead"></div>
+    <div id="rbody"></div>
+    <div id="rfoot"><button id="prevBtn" type="button"></button><button id="nextBtn" class="nx" type="button"></button></div>
+  </section>
+</div>
+<script src="js/vendor/three.min.js"></script>
+<script src="js/vendor/OrbitControls.js"></script>
+<script src="js/core.js"></script>
+<script src="js/charts.js"></script>
+<script src="js/clairify-scene.js"></script>
+<script src="js/clairify.js"></script>
+</body>
+</html>

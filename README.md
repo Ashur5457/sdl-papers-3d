@@ -1,0 +1,46 @@
+# sdl-papers-3d：SDL 論文 3D 導讀
+
+兩篇自駕實驗室（self-driving lab, SDL）論文的互動式 three.js 學習頁。依論文章節整理重點、數字與表格，用 3D 場景重現實驗流程，並對照官方 GitHub 程式碼。
+
+| 頁面 | 論文 | 官方程式碼 |
+|---|---|---|
+| [clairify.html](clairify.html) | Yoshikawa N., Skreta M., Darvish K. *et al.* **Large language models for chemistry robotics.** *Autonomous Robots* 47, 1057–1086 (2023). [doi:10.1007/s10514-023-10136-2](https://doi.org/10.1007/s10514-023-10136-2) | [ac-rad/xdl-generation](https://github.com/ac-rad/xdl-generation) |
+| [washing.html](washing.html) | Lee H., Kim D., Lee H. *et al.* **A fully adaptive automated system for nanoparticle washing enabled by vision and language AI.** *Chem. Eng. J.* 543, 178469 (2026)，含 Supporting Information。[doi:10.1016/j.cej.2026.178469](https://doi.org/10.1016/j.cej.2026.178469) | [KIST-CSRC/washingModule](https://github.com/KIST-CSRC/washingModule) |
+
+## 怎麼用
+
+- 線上：GitHub Pages 網址（見 repo 右側 About）。
+- 離線：下載後直接雙擊 `index.html`。three.js 放在 `js/vendor/`，不需要網路（只有字型會改用系統字型）。
+- 左邊依論文章節排；右邊是重點與互動元件；中間 3D 可以拖曳旋轉、點設備看說明。← → 鍵切換章節，網址 `#c=章節` 可以直接分享某一章。
+
+頁面上的標籤：
+
+- **示意**：本頁為說明而做的模型或模擬（3D 尺寸與位置、倒液物理、取樣遮罩等），不是論文的數據。
+- **我的解讀**：對論文的詮釋，或讀程式碼時發現的細節。
+- **GitHub**：內容來自官方程式碼。
+
+## 檔案
+
+```
+index.html            首頁
+clairify.html         CLAIRify（2023）
+washing.html          奈米粒子洗滌（2026）
+css/style.css         共用樣式（淺色／深色）
+js/core.js            3D 舞台、可中斷的動畫計時、手臂反向運動學、標籤、章節導覽
+js/charts.js          SVG 圖表（長條、橫條、折線；滑鼠提示與表格檢視）
+js/clairify-scene.js  CLAIRify 的 3D 實驗台與機器人動作
+js/clairify.js        CLAIRify 的章節、互動元件、verify.py 的 JS 移植
+js/washing-scene.js   洗滌平台的 3D 場景
+js/washing.js         洗滌平台的章節、互動元件
+js/vendor/            three.js r128、OrbitControls（MIT）
+```
+
+## 授權與出處
+
+- 本 repo 的程式碼：MIT（見 `LICENSE`）。
+- 論文內容是改寫與摘要，版權屬原作者：CLAIRify 論文為 CC BY 4.0；洗滌平台論文為 CC BY-NC 4.0（本站僅供非商業學習）。
+- `js/clairify.js` 裡的 verifier 是 [ac-rad/xdl-generation](https://github.com/ac-rad/xdl-generation) `verifier/verify.py`（MIT）的 JavaScript 移植。
+- washingModule 沒有附授權檔，本站只描述其邏輯、引用很短的片段。
+- three.js r128 與 OrbitControls：MIT，Copyright © 2010–2021 three.js authors。
+
+本站不是論文作者的官方內容；數字以原文為準。

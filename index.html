@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>SDL 論文 3D 導讀</title>
+<meta name="description" content="兩篇自駕實驗室（SDL）論文的互動式 three.js 導讀：CLAIRify（Autonomous Robots 2023）與自適應奈米粒子洗滌平台（Chem. Eng. J. 2026）">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=JetBrains+Mono:wght@400;600&family=Noto+Sans+TC:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="css/style.css">
+<style>
+  .pcard .art{display:grid;place-items:center}
+  .pcard svg{width:100%;height:100%}
+  .art .ink{stroke:var(--ink);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+  .art .mut{fill:var(--muted)}
+  .art .acc{fill:var(--accent)}
+  .art .s1{fill:var(--s1)} .art .s2{fill:var(--s2)} .art .s3{fill:var(--s3)}
+  .art text{font-family:var(--mono);font-size:12px;fill:var(--muted)}
+  .topbar{display:flex;justify-content:flex-end;margin-bottom:8px}
+</style>
+</head>
+<body class="landing p-clairify">
+<main class="land">
+  <div class="topbar"><button class="tbtn" id="btnTheme" type="button" title="切換淺色／深色">◐ 淺色／深色</button></div>
+  <h1>SDL 論文 <b>3D</b> 導讀</h1>
+  <p class="lead">兩篇自駕實驗室（self-driving lab）論文的互動式學習頁：依論文章節逐段整理重點、所有數字與表格，搭配 three.js 3D 場景重現實驗流程，並對照官方 GitHub 程式碼。直接用瀏覽器打開，不需要安裝。</p>
+  <div class="cards">
+    <a class="pcard" href="clairify.html">
+      <span class="art" aria-hidden="true">
+        <svg viewBox="0 0 320 170">
+          <rect x="18" y="34" width="86" height="44" rx="10" class="mut" opacity=".16"/>
+          <text x="28" y="56">"Add 30 g</text><text x="28" y="70">of …"</text>
+          <path class="ink" d="M110 56h26m-6-6 6 6-6 6"/>
+          <rect x="142" y="26" width="72" height="62" rx="8" class="s1" opacity=".16"/>
+          <text x="150" y="44">&lt;XDL&gt;</text><text x="156" y="58">&lt;Add/&gt;</text><text x="156" y="72">&lt;Stir/&gt;</text>
+          <path class="ink" d="M150 100c14 18 44 18 58 0" /><text x="152" y="122">verifier ⟲</text>
+          <path class="ink" d="M220 56h22m-6-6 6 6-6 6"/>
+          <path class="ink" d="M262 150v-40l18-26 22 8"/><circle cx="262" cy="110" r="5" class="acc"/><circle cx="280" cy="84" r="5" class="acc"/>
+          <rect x="296" y="84" width="12" height="18" rx="2" class="s3" opacity=".7" transform="rotate(35 302 93)"/>
+          <rect x="244" y="150" width="40" height="6" rx="3" class="mut" opacity=".4"/>
+        </svg>
+      </span>
+      <span class="body">
+        <span class="yr">Autonomous Robots 47 · 2023</span>
+        <h2>Large language models for chemistry robotics（CLAIRify）</h2>
+        <p>Yoshikawa, Skreta, Darvish <i>et al.</i>（多倫多大學、Vector Institute）</p>
+        <ul><li>自然語言 → XDL：generator × verifier 迭代提示（含 <code>verify.py</code> 的可操作移植）</li><li>PDDLStream 約束 TAMP、投影式取樣、第 8 軸</li><li>倒液控制器、濁度、溶解度與再結晶實驗</li><li>20 章，含所有表格（Table 1–5）</li></ul>
+      </span>
+    </a>
+    <a class="pcard" href="washing.html">
+      <span class="art" aria-hidden="true">
+        <svg viewBox="0 0 320 170">
+          <circle cx="90" cy="86" r="58" class="mut" opacity=".15"/>
+          <circle cx="90" cy="86" r="14" class="acc" opacity=".5"/>
+          <g>
+            <circle cx="90" cy="46" r="11" class="s3"/><circle cx="125" cy="66" r="11" class="s3"/><circle cx="125" cy="106" r="11" fill="#111"/>
+            <circle cx="90" cy="126" r="11" fill="#111"/><circle cx="55" cy="106" r="11" class="s3"/><circle cx="55" cy="66" r="11" fill="#111"/>
+          </g>
+          <circle cx="112" cy="50" r="4" class="s1"/><circle cx="58" cy="88" r="4" fill="#f2c200"/><circle cx="110" cy="124" r="4" class="s2"/>
+          <path class="ink" d="M140 30a62 62 0 0 1 10 70" /><path class="ink" d="M150 100l-8-4m8 4 2-9"/>
+          <path class="ink" d="M200 30h28v100l-14 22-14-22z"/>
+          <rect x="202" y="62" width="24" height="66" class="s2" opacity=".45"/>
+          <path d="M222 118l-6 26 6-4z" fill="#a8431a"/>
+          <text x="238" y="60">CV = σ/μ</text><text x="238" y="80">≥ 0.1 ?</text><text x="238" y="100">→ 轉 60°</text>
+          <text x="238" y="130">LLM + RAG</text>
+        </svg>
+      </span>
+      <span class="body">
+        <span class="yr">Chemical Engineering Journal 543 · 2026</span>
+        <h2>A fully adaptive automated system for nanoparticle washing enabled by vision and language AI</h2>
+        <p>Lee, Kim, Lee <i>et al.</i>（KIST、高麗大學、慶熙大學、漢陽大學）</p>
+        <ul><li>依 SI 照片重建的 3D 平台：Doosan 手臂、離心機自動門、分注器、超音波槽</li><li>YOLACT 轉子角度排序、Latent Mask R-CNN 不確定度與 60° 重拍</li><li>GPT-4o-mini＋RAG 配方、失敗回饋迴圈</li><li>16 章，含 SI 的 Table S1–S6、合成與電化學細節</li></ul>
+      </span>
+    </a>
+  </div>
+  <div class="foot">
+    <p><b>原文與程式碼</b>：<a href="https://doi.org/10.1007/s10514-023-10136-2" target="_blank" rel="noopener">CLAIRify 論文</a>（CC BY 4.0）· <a href="https://github.com/ac-rad/xdl-generation" target="_blank" rel="noopener">ac-rad/xdl-generation</a>（MIT）· <a href="https://doi.org/10.1016/j.cej.2026.178469" target="_blank" rel="noopener">洗滌平台論文</a>（CC BY-NC 4.0）· <a href="https://github.com/KIST-CSRC/washingModule" target="_blank" rel="noopener">KIST-CSRC/washingModule</a></p>
+    <p>本站是個人學習用的非商業改寫與示意，不是論文作者的官方內容。3D 場景的尺寸、位置與部分模擬是示意，頁面上以標籤註明；數字以原文為準。</p>
+  </div>
+</main>
+<script>
+  (function(){
+    var K='sdlp-theme';
+    function cur(){var t=document.documentElement.getAttribute('data-theme');if(t)return t;return matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';}
+    try{var s=localStorage.getItem(K);if(s)document.documentElement.setAttribute('data-theme',s);}catch(e){}
+    document.getElementById('btnTheme').onclick=function(){var n=cur()==='dark'?'light':'dark';document.documentElement.setAttribute('data-theme',n);try{localStorage.setItem(K,n);}catch(e){}};
+  })();
+</script>
+</body>
+</html>
