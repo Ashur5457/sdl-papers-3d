@@ -86,19 +86,33 @@
      4. scenarios
      ===================================================================== */
   const SOLV = { Ethanol: { k: 0, c: '#dff3ff' }, Acetone: { k: 1, c: '#f3f7d8' }, H2O: { k: 2, c: '#cfe9ff' }, Toluene: { k: 3, c: '#f2ead6' } };
+  const idx = (t) => T.indexOf(t);
+  // pick a tube from wherever it is; uncap it on the capping machine if needed (ends holding the tube)
+  async function pickUncapped(t, id, detail = true) {
+    if (WS.held() !== t) await WS.pick(t, id);
+    if (t.capOn) {
+      if (detail) { SDL.say('旋蓋機：管子放進夾頭，夾爪夾住蓋子、夾頭旋轉 → 蓋子放到綠色蓋子板', 'capping（示意）'); await WS.uncap(t, id, idx(t)); }
+      else WS.setCap(t, false, idx(t));
+    }
+  }
   async function toCarriage(t, id) {
-    await WS.pick(t, id);
+    if (WS.held() !== t) await WS.pick(t, id);
     await WS.place(t, WS.carriageSlot(), id);
     WS.carriage.attach(t.g);
   }
-  async function fromCarriage(t, at, id) {
-    SDL.scene.attach(t.g);
-    await WS.pick(t, id);
-    await WS.place(t, at, id);
+  async function fromCarriage(t, id) { SDL.scene.attach(t.g); await WS.pick(t, id); }
+  async function recapAndStore(t, id, detail = true) {
+    if (!t.capOn) {
+      if (detail) { SDL.say('旋蓋機關蓋（離心、超音波前要蓋好）', 'capping（示意）'); await WS.recap(t, id, idx(t)); }
+      else WS.setCap(t, true);
+    }
+    await WS.place(t, WS.tubeHome(idx(t)), id);
   }
   async function addSolution(id, t, solvents, o = {}) {
+    await pickUncapped(t, id, o.capDetail !== false);
     SDL.say('手臂把 Falcon 管放到橫移滑軌（DeskLA）上', 'AddSolution');
     await toCarriage(t, id);
+    await WS.home(id, 800);
     SDL.say('滑軌把管子送到手臂搆不到的分注站', 'DeskLA_To_Washing');
     await WS.moveLA(WS.LA.WASH, 1300, id);
     await WS.head(WS.HEAD.ADD, 700, id);
@@ -106,28 +120,29 @@
       const S = SOLV[s.n];
       SDL.say(`伺服馬達轉到「${s.n}」針頭 → 注射泵每次最多 5,000 µL，${s.ml} mL 分 ${Math.ceil(s.ml / 5)} 次打完`, 'XCaliburD.add');
       await WS.tipRotate(S.k, 400, id);
-      const v0 = t.vol;
+      const v0 = t.vol, d0 = t.disp;
       await tween(o.fast ? 600 : 1300, id, (e) => {
-        WS.flow(WS.tipWorld(false), t.g.localToWorld(V(0, Math.max(0.03, 0.02 + (t.vol / 50) * 0.085), 0)), S.c);
-        t.set({ vol: v0 + s.ml * e });
+        WS.flow(WS.tipWorld(false), WS.W2(t.g, V(0, t.levelOf(t.vol) + 0.002, 0)), S.c);
+        t.set({ vol: v0 + s.ml * e, disp: Math.max(d0, 0.25 + 0.75 * e) });
       }, 'lin');
       WS.flow(null);
     }
     await WS.head(WS.HEAD.UP, 600, id);
     await WS.tipRotate(0, 300, id);
     await WS.moveLA(WS.LA.HOME, 1200, id);
-    await fromCarriage(t, o.back || WS.tubeHome(T.indexOf(t)), id);
+    await fromCarriage(t, id);
+    if (o.store !== false) await recapAndStore(t, id, o.capDetail !== false);
   }
-  function setRotorLabels(det, task) {
+  function setRotorLabels(det) {
     const items = [];
     det.hole.forEach((o, k) => items.push({ t: 'H' + (k + 1), p: WS.rotorPos(o.i).add(V(0, 0.115, 0)) }));
-    det.falcon.forEach((o, k) => items.push({ t: 'F' + (k + 1), p: WS.rotorPos(o.i).add(V(0, 0.13, 0)) }));
+    det.falcon.forEach((o, k) => items.push({ t: 'F' + (k + 1), p: WS.rotorPos(o.i).add(V(0, 0.135, 0)) }));
     WS.rotorLabels(items);
   }
   const occupied = () => T.filter((t) => t.inRotor != null).map((t) => t.inRotor);
   async function lookRotor(id) {
     const c = WS.cenCenter();
-    await WS.arm.moveTo(c.clone().add(V(-0.04, 0.27, 0.0)), 1000, id, 'down');
+    await WS.arm.moveTo(c.clone().add(V(-0.04, 0.3, 0.0)), 1000, id, 'down', 0);
     WS.viewTo(c.clone().add(V(0, 0.005, 0)), 0.13);
   }
   async function loadCentrifuge(id, tubes, detailN = 2) {
@@ -139,68 +154,66 @@
         SDL.say(`把第 ${k + 1} 支管夾起 → 移到轉子正前方（rotor_front）拍照`, 'place_falcon_to_centri');
         await WS.pick(t, id);
         await lookRotor(id);
-        setRotorLabels(det, 'Place');
+        setRotorLabels(det);
         SDL.say(`YOLACT 找到空孔、已放管、轉子中心；從藍色貼紙順時針排序 → 放進 H1（角度 ${target.a.toFixed(1)}°）`, 'YOLACT');
         await sleep(1300, id);
         WS.viewTo(null);
-        await WS.place(t, WS.rotorPos(target.i), id, { lift: 0.12 });
+        await WS.place(t, WS.rotorPos(target.i), id);
       } else {
-        t.g.position.copy(WS.rotorPos(target.i));
+        t.g.position.copy(WS.rotorPos(target.i)); t.g.rotation.set(0, 0, 0);
       }
       t.inRotor = target.i;
     }
     WS.rotorLabels(null);
   }
   async function unloadCentrifuge(id, tubes, detailN = 1) {
-    SDL.say('換成真空夾爪 VGC10（管子深陷在孔裡，從蓋子上方吸）', 'change_the_gripper_to_VCG');
-    await WS.changeTool('vgc10', id);
+    if (detailN > 0) { SDL.say('換成真空夾爪 VGC10（管子深陷在孔裡，從蓋子上方吸）', 'change_the_gripper_to_VCG'); await WS.changeTool('vgc10', id); }
     for (let k = 0; k < tubes.length; k++) {
       const det = detectRotor(WS.rotor.rotation.y, occupied());
       const f = det.falcon[0];
       const t = T.find((x) => x.inRotor === f.i);
       if (k < detailN) {
         await lookRotor(id);
-        setRotorLabels(det, 'Pick');
+        setRotorLabels(det);
         SDL.say(`YOLACT 找到 Falcon 管，依順時針順序先吸 F1（${f.a.toFixed(1)}°）`, 'pick_falcon_from_centri');
         await sleep(1200, id);
         WS.viewTo(null); WS.rotorLabels(null);
         t.inRotor = null;
-        await WS.pick(t, id, { lift: 0.16 });
-        SDL.say('先放進綠色漏斗對正，再吸起 → 放回管架', 'align holder');
-        await WS.place(t, WS.FUNNEL.clone().add(V(0, 0.03, 0)), id);
         await WS.pick(t, id);
-        await WS.place(t, WS.tubeHome(T.indexOf(t)), id);
+        SDL.say('先放進綠色漏斗對正，再吸起 → 放回管架', 'align holder');
+        await WS.place(t, WS.FUNNEL, id);
+        await WS.pick(t, id);
+        await WS.place(t, WS.tubeHome(idx(t)), id);
       } else {
-        t.inRotor = null; t.g.position.copy(WS.tubeHome(T.indexOf(t)));
+        t.inRotor = null; t.g.position.copy(WS.tubeHome(idx(t))); t.g.rotation.set(0, 0, 0);
       }
     }
-    SDL.say('換回 RG6', 'change_the_gripper_to_RG6');
-    await WS.changeTool('rg6', id);
+    if (detailN > 0) { SDL.say('換回 RG6', 'change_the_gripper_to_RG6'); await WS.changeTool('rg6', id); }
   }
+  // separation during spinning: success → clear supernatant + pellet; failure → stays turbid
+  const separate = (tubes, ok) => (e) => tubes.forEach((t) => t.set(ok ? { disp: Math.max(0, 1 - e * 1.3), pellet: Math.min(1, e * 1.3) } : { disp: 1 - e * 0.12, pellet: 0 }));
   async function centrifugeRun(id, tubes, o = {}) {
+    tubes.forEach((t) => { if (!t.capOn) WS.setCap(t, true); });
     await loadCentrifuge(id, tubes, o.detailIn != null ? o.detailIn : 2);
     await WS.home(id, 900);
-    SDL.say(`關門（線性致動器）→ Arduino＋繼電器啟動離心：${o.rpm || 8000} rpm、${o.time || 1200} s（動畫加速）`, 'CentriStart');
+    SDL.say(`線性致動器關門 → Arduino＋繼電器啟動離心：${o.rpm || 8000} rpm、${o.time || 1200} s（動畫加速）`, 'CentriStart');
     await WS.lid(false, 1300, id);
-    await WS.spin(o.time || 1200, o.rpm || 8000, id, o.final);
-    tubes.forEach((t) => t.set({ pellet: o.pellet != null ? o.pellet : 1, vol: t.vol }));
-    if (o.onSpun) o.onSpun();
+    await WS.spin(o.time || 1200, o.rpm || 8000, id, o.final, separate(tubes, o.ok !== false));
     SDL.say('離心結束，轉子停在隨機角度 → 開門', 'LA_OPEN');
     await WS.lid(true, 1300, id);
     await unloadCentrifuge(id, tubes, o.detailOut != null ? o.detailOut : 1);
   }
-  // camera view pose: webcam faces the tube on the carriage at the washing station
   async function viewPose(id) {
-    const tube = WS.carriageSlot().add(V(0, 0.06, 0));
+    // webcam looks down at ~35° from above-in-front of the tube (keeps the wrist clear of the pedestal and rail)
+    const tube = WS.carriageSlot().add(V(0, 0.07, 0));
     const b = WS.arm.root.position;
     const dir = tube.clone().sub(b); dir.y = 0; dir.normalize();
-    const tcp = tube.clone().addScaledVector(dir, -0.26).add(V(0, 0.02, 0));
-    await WS.arm.moveTo(tcp, 1200, id, 'flat', 0);
+    const tcp = tube.clone().addScaledVector(dir, -0.11).add(V(0, 0.08, 0));
+    await WS.arm.moveTo(tcp, 1200, id, -rad(35), 0);
     WS.viewSide(WS.carriageSlot());
     return dir;
   }
   function pelletAlpha(t, camDir) {
-    // pellet points along the tube's local +z rotated by inner.rotation.y; alpha = angle to the camera direction
     const a = t.inner.rotation.y;
     const p = V(Math.sin(a), 0, Math.cos(a));
     const toCam = camDir.clone().multiplyScalar(-1);
@@ -209,6 +222,7 @@
   async function inspect(id, t, kind, rand) {
     SDL.say('ViewPointAlgorithm：滑軌把管子送到拍照位置，手臂移到觀察姿勢', 'ViewPointAlgorithm');
     await toCarriage(t, id);
+    await WS.home(id, 700);
     await WS.moveLA(WS.LA.WASH, 1200, id);
     let camDir = await viewPose(id);
     for (let attempt = 0; attempt <= 6; attempt++) {
@@ -220,14 +234,16 @@
       if (attempt === 6) break;
       SDL.say('不確定 → 滑軌移到手臂可及處；手臂夾住管子、最後一軸轉 60°、放回', `retry ${attempt + 1}/6`);
       WS.viewTo(null);
+      await WS.home(id, 600);
       await WS.moveLA(WS.LA.VIEW, 900, id);
       SDL.scene.attach(t.g);
-      await WS.pick(t, id, { lift: 0.02, ms: 900 });
+      await WS.pick(t, id, { local: true, lift: 0.02, ms: 900 });
       await WS.arm.rollTo(rad(60), 700, id);
-      await WS.place(t, WS.carriageSlot(), id, { lift: 0.02, ms: 300 });
+      await WS.place(t, WS.carriageSlot(), id, { local: true, lift: 0.02, ms: 300 });
       t.inner.rotation.y += rad(60);
       WS.carriage.attach(t.g);
       await WS.arm.rollTo(0, 400, id);
+      await WS.home(id, 600);
       await WS.moveLA(WS.LA.WASH, 900, id);
       camDir = await viewPose(id);
     }
@@ -235,30 +251,32 @@
     return 'failure';
   }
   async function removeLiquid(id, t) {
-    SDL.say('成功 → 分注器下降，中央針頭伸進管內；NEXT 泵抽上清液（Filling 40 s，加速）', 'RemoveLiquid');
+    SDL.say('成功 → 分注器下降，中央長針頭伸到沉澱上方；NEXT 泵抽走上清液（Filling 40 s，加速）', 'RemoveLiquid');
     await WS.arm.moveTo(WS.HOME, 1000, id, 'down', 0);
     await WS.head(WS.HEAD.REMOVE, 900, id);
-    const v0 = t.vol;
-    await tween(1500, id, (e) => t.set({ vol: SDL.lerp(v0, 0.6, e) }));
+    const v0 = t.vol, v1 = t.volAt(WS.REMOVE_LEVEL);
+    await tween(1500, id, (e) => t.set({ vol: SDL.lerp(v0, v1, e) }));
     await WS.head(WS.HEAD.UP, 700, id);
   }
   async function backHome(id, t) {
     await WS.moveLA(WS.LA.HOME, 1200, id);
-    await fromCarriage(t, WS.tubeHome(T.indexOf(t)), id);
+    await fromCarriage(t, id);
+    await WS.place(t, WS.tubeHome(idx(t)), id);
   }
 
   async function runOverview(id) {
-    WS.reset({ n: 6, vol: 6, pellet: 0, color: '#3a3a3a', pelColor: '#1d1d1d' });
+    WS.reset({ n: 6, vol: 6, mat: 'irru', disp: 1 });
     scrIdle(); SDL.say('使用者：「Please wash my nanoparticles」＋合成用試劑清單', 'user command'); await sleep(1600, id);
-    WS.cloud(true, 0); WS.screen({ title: 'LLM：檢索文獻（RAG）', badge: 'OpenAI vector store', badgeColor: NB, lines: [{ t: 'Step 1　查詢：nanoparticles synthesized with the following reagents' }, { t: 'RuCl₃, IrCl₃, CTAB, NaBH₄', c: '#9fb3c3', ind: 1 }, { t: 'Step 2　cosine 相似度最高的文獻' }, { t: 'Step 3　contextual compression 抽出洗滌步驟' }, { t: 'Step 4　RAG 提示詞 → GPT-4o-mini（temperature 0）→ JSON' }] });
-    SDL.say('RAG：在向量資料庫找最相似的文獻，抽出洗滌方法', 'LLM'); await sleep(900, id); WS.cloud(true, 6); await sleep(1500, id);
+    WS.screen({ title: 'LLM：檢索文獻（RAG）', badge: 'OpenAI vector store', badgeColor: NB, lines: RAG_LINES(1), map: { k: 0 } });
+    SDL.say('RAG：在向量資料庫找最相似的文獻，抽出洗滌方法', 'LLM'); await sleep(1200, id);
+    WS.screen({ title: 'LLM：檢索文獻（RAG）', badge: 'cosine 相似度', badgeColor: NB, lines: RAG_LINES(2), map: { k: 6, showQ: true } }); await sleep(1600, id);
     scrRecipe('LLM 產生的洗滌配方（IrRu，CTAB）', { desc: '依程式模板與表 S4 組合的範例', solv: ['H2O', 'Ethanol'], vol: [20, 20], rpm: 8000, time: 1200 });
-    WS.cloud(false); await sleep(1500, id);
-    T.forEach((t) => t.set({ vol: 6 }));
+    await sleep(1400, id);
     await addSolution(id, T[0], [{ n: 'H2O', ml: 20 }, { n: 'Ethanol', ml: 20 }]);
-    T.slice(1).forEach((t) => t.set({ vol: 46 }));
-    SDL.say('其他 5 支管同樣加溶劑（略過動畫）', 'AddSolution ×6'); await sleep(700, id);
-    await centrifugeRun(id, T, { detailIn: 2, detailOut: 1, pellet: 1 });
+    T.slice(1).forEach((t) => t.set({ vol: 46, disp: 1 }));
+    SDL.say('其他 5 支管同樣開蓋、加溶劑、關蓋（略過動畫）', 'AddSolution ×6'); await sleep(700, id);
+    await centrifugeRun(id, T, { detailIn: 2, detailOut: 1 });
+    await pickUncapped(T[0], id);
     const res = await inspect(id, T[0], 'clear', SDL.rng(4));
     if (res === 'success') await removeLiquid(id, T[0]);
     await backHome(id, T[0]);
@@ -266,47 +284,60 @@
     SDL.lastDone = '一個循環：配方 → 加溶劑 → 離心（視覺放／取）→ 視覺判斷 → 抽上清液；依設定次數重複';
   }
   async function runCentrifuge(id) {
-    WS.reset({ n: 6, vol: 40, pellet: 0 });
-    await centrifugeRun(id, T, { detailIn: 2, detailOut: 2, pellet: 1 });
+    WS.reset({ n: 6, vol: 40, disp: 1 });
+    await centrifugeRun(id, T, { detailIn: 2, detailOut: 2 });
     await WS.home(id);
-    SDL.lastDone = '放入 → 離心 → 停在隨機角度 → 重新偵測 → 依順時針順序取出';
+    SDL.lastDone = '放入 → 離心 → 停在隨機角度 → 重新偵測 → 依順時針順序取出；管內分成清澈上清液與深色沉澱';
   }
   async function runInspect(id, kind) {
-    WS.reset({ n: 6, vol: 40, pellet: kind === 'none' ? 0 : 1, color: '#ef8a2e', pelColor: '#c0390f' });
+    const ok = kind !== 'none';
+    WS.reset({ n: 6, vol: 40, mat: 'qd', disp: ok ? 0 : 0.88, pellet: ok ? 1 : 0 });
     const t = T[0];
-    if (kind === 'rear') t.inner.rotation.y = rad(-30);
     const camDirGuess = WS.carriageSlot().sub(WS.arm.root.position); camDirGuess.y = 0; camDirGuess.normalize();
-    if (kind === 'rear') { const target = Math.atan2(camDirGuess.x, camDirGuess.z); t.inner.rotation.y = target + rad(10); }
-    if (kind === 'clear') { const target = Math.atan2(camDirGuess.x, camDirGuess.z); t.inner.rotation.y = target + rad(100); }
-    const res = await inspect(id, t, kind === 'none' ? 'none' : 'clear', SDL.rng(kind === 'rear' ? 9 : 2));
+    const target = Math.atan2(camDirGuess.x, camDirGuess.z);
+    if (kind === 'rear') t.inner.rotation.y = target + rad(10);
+    if (kind === 'clear') t.inner.rotation.y = target + rad(100);
+    await pickUncapped(t, id);
+    const res = await inspect(id, t, ok ? 'clear' : 'none', SDL.rng(kind === 'rear' ? 9 : 2));
     if (res === 'success') await removeLiquid(id, t);
-    else SDL.say('判定失敗 → 記錄這批 failed_batches → 交給 LLM 產生新配方', 'failure');
+    else SDL.say('判定失敗 → 這一支不抽液，批號記進 failed_batches → 交給 LLM 產生新配方', 'failure');
     await sleep(900, id);
     await backHome(id, t);
     await WS.home(id);
     SDL.lastDone = res === 'success' ? '確認有沉澱 → 抽掉上清液' : '沒有沉澱 → 交給失敗回饋迴圈';
   }
+  async function quickCentrifuge(id, tubes, ok, time) {
+    tubes.forEach((t, k) => { if (!t.capOn) WS.setCap(t, true); t.inRotor = k; t.g.position.copy(WS.rotorPos(k)); t.g.rotation.set(0, 0, 0); });
+    await WS.lid(false, 900, id);
+    await WS.spin(time, 8000, id, null, separate(tubes, ok));
+    await WS.lid(true, 900, id);
+    tubes.forEach((t) => { t.inRotor = null; t.g.position.copy(WS.tubeHome(idx(t))); t.g.rotation.set(0, 0, 0); });
+  }
   async function runFailure(id) {
-    WS.reset({ n: 6, vol: 40, pellet: 0, color: '#2b2b2b', pelColor: '#111' });
+    WS.reset({ n: 6, vol: 40, mat: 'irru', disp: 1 });
     scrRecipe('配方 1（IrRu，PVP）', { desc: '表 S4 RAG+LLM Recipe 1', solv: ['H2O', 'Ethanol'], vol: [20, 20], rpm: 8000, time: 1200 });
-    SDL.say('PVP 包覆的 IrRu：照第一份配方（水＋乙醇）離心', 'Recipe 1'); await sleep(1400, id);
-    await WS.lid(false, 900, id); await WS.spin(1200, 8000, id); await WS.lid(true, 900, id);
+    SDL.say('PVP 包覆的 IrRu：照第一份配方（水＋乙醇）離心（放入與取出略過動畫）', 'Recipe 1'); await sleep(1400, id);
+    await quickCentrifuge(id, T, false, 1200);
+    await pickUncapped(T[0], id);
     const r1 = await inspect(id, T[0], 'none', SDL.rng(5));
+    await backHome(id, T[0]);
     WS.screen({ title: '失敗回饋（Prompt C：Retry）', badge: 'FailHistory +1', badgeColor: '#b42318', lines: [{ t: 'fail_reason：Precipitate did not form', c: '#ff9a8f' }, { t: '上一次：H2O / Ethanol 20 / 20 mL，8000 rpm，1200 s', c: '#9fb3c3' }, { t: '策略：先換溶劑組合或大幅改比例（例：[20,20] → [30,10]）' }, { t: '　　　不夠再提高 RPM、延長時間' }, { t: '偏好降低膠體穩定性的極性非質子／分相溶劑系統' }] });
     SDL.say(`視覺判定：${r1 === 'failure' ? '沒有沉澱（失敗）' : r1} → 失敗原因＋上一份配方 → LLM`, 'failure feedback'); await sleep(2400, id);
     scrRecipe('配方 2（失敗回饋後）', { desc: '表 S4 RAG+LLM Recipe 2 — 丙酮介電常數較低，降低粒子間靜電排斥', solv: ['Ethanol', 'Acetone'], vol: [30, 10], rpm: 8000, time: 1800, hl: true, fail: true }, '新配方');
-    T[0].set({ vol: 0.6 });
-    await addSolution(id, T[0], [{ n: 'Ethanol', ml: 30 }, { n: 'Acetone', ml: 10 }], { fast: true });
-    await WS.lid(false, 900, id); await WS.spin(1800, 8000, id); await WS.lid(true, 900, id);
-    T[0].set({ pellet: 1 }); T[0].inner.rotation.y = rad(-20);
-    const r2 = await inspect(id, T[0], 'clear', SDL.rng(6));
-    if (r2 === 'success') await removeLiquid(id, T[0]);
-    await backHome(id, T[0]);
+    SDL.say('同一批合成的另一支樣品（管 2）照新配方加乙醇＋丙酮', 'Recipe 2'); await sleep(1000, id);
+    const t2 = T[1]; t2.set({ vol: 6, disp: 1 });
+    await addSolution(id, t2, [{ n: 'Ethanol', ml: 30 }, { n: 'Acetone', ml: 10 }], { fast: true });
+    await quickCentrifuge(id, [t2], true, 1800);
+    t2.inner.rotation.y = rad(-20);
+    await pickUncapped(t2, id);
+    const r2 = await inspect(id, t2, 'clear', SDL.rng(6));
+    if (r2 === 'success') await removeLiquid(id, t2);
+    await backHome(id, t2);
     await WS.home(id);
     SDL.lastDone = '失敗 → LLM 改用乙醇＋丙酮 → 成功沉澱（Fig. 5c）';
   }
   async function runTour(id) {
-    const stops = [['robot', [0.9, 1.6, 0.9, 0.02, 1.25, -0.06]], ['changer', [0.5, 1.55, 0.75, 0.0, 1.25, 0.2]], ['centrifuge', [1.35, 1.45, 0.75, 0.64, 1.0, 0.0]], ['doorAct', [1.5, 1.6, 0.5, 0.64, 1.45, -0.3]], ['rotor', [0.9, 1.45, 0.35, 0.64, 1.04, 0.0]], ['deskla', [-0.2, 1.15, 0.85, -0.45, 0.8, 0.17]], ['dispenser', [-0.25, 1.2, 0.7, -0.62, 1.0, 0.05]], ['pumps', [-0.4, 1.25, 0.35, -0.75, 0.9, -0.38]], ['bath', [-0.15, 1.2, 0.3, -0.5, 0.88, -0.27]], ['holderBlack', [0.25, 1.1, 0.95, 0.0, 0.8, 0.36]], ['funnel', [-0.05, 1.0, 0.85, -0.22, 0.82, 0.42]], ['capper', [0.6, 1.05, 0.7, 0.3, 0.85, 0.17]]];
+    const stops = [['robot', [0.9, 1.6, 0.9, 0.02, 1.25, -0.06]], ['changer', [0.5, 1.55, 0.75, 0.0, 1.25, 0.2]], ['rack', [0.25, 1.35, 0.35, -0.14, 0.95, -0.4]], ['centrifuge', [1.35, 1.45, 0.75, 0.64, 1.0, 0.0]], ['doorAct', [1.6, 1.85, 0.75, 0.64, 1.6, -0.3]], ['rotor', [0.9, 1.45, 0.35, 0.64, 1.04, 0.0]], ['capper', [0.6, 1.05, 0.7, 0.25, 0.85, 0.2]], ['deskla', [-0.2, 1.15, 0.85, -0.45, 0.8, 0.17]], ['dispenser', [-0.25, 1.2, 0.7, -0.62, 1.0, 0.05]], ['pumps', [-0.5, 1.25, 0.35, -0.86, 0.9, -0.3]], ['bath', [-0.15, 1.2, 0.3, -0.5, 0.88, -0.27]], ['holderBlack', [0.25, 1.1, 0.95, 0.0, 0.8, 0.36]], ['funnel', [-0.05, 1.0, 0.85, -0.22, 0.82, 0.42]], ['gantry', [0.6, 1.4, 0.5, 0.3, 1.05, -0.48]]];
     for (const [k, cam] of stops) {
       SDL.showCard(k); SDL.highlight(k, 1500); SDL.say(SDL.INFO[k].n, '設備導覽');
       await SDL.fly(cam.slice(0, 3), cam.slice(3), 900);
@@ -315,37 +346,72 @@
     SDL.hideCard();
     SDL.lastDone = '設備導覽結束：點任何設備可以再看說明';
   }
+  async function tubeToBath(t, k, id) {
+    await WS.pick(t, id);
+    await WS.arm.moveTo(WS.BATH_VIA, 800, id, 'down', 0);
+    await WS.place(t, WS.BATH[k], id);
+    await WS.arm.moveTo(WS.BATH_VIA, 700, id, 'down', 0);
+  }
+  async function tubeFromBath(t, k, id) {
+    await WS.arm.moveTo(WS.BATH_VIA, 800, id, 'down', 0);
+    await WS.pick(t, id);
+    await WS.arm.moveTo(WS.BATH_VIA, 700, id, 'down', 0);
+    await WS.place(t, WS.tubeHome(idx(t)), id);
+  }
   async function runSonic(id) {
-    WS.reset({ n: 6, vol: 40, pellet: 1 });
-    SDL.say('加溶劑後：把管子放進超音波槽，打散沉澱、溶出殘留雜質', 'sonicTask');
-    for (let i = 0; i < 2; i++) { await WS.pick(T[i], id); await WS.place(T[i], WS.BATH[i], id); }
+    WS.reset({ n: 6, vol: 46, disp: 0.4, pellet: 0.6 });
+    SDL.say('加溶劑後（蓋好）：把管子放進超音波槽，打散沉澱、溶出殘留雜質', 'sonicTask / Video S1 Disperse');
+    for (let i = 0; i < 2; i++) await tubeToBath(T[i], i, id);
     for (let i = 2; i < 6; i++) T[i].g.position.copy(WS.BATH[i]);
-    WS.sonic(true); WS.screen({ title: 'SonorexDigitec.operate(set_time)', badge: 'sonication', badgeColor: NB, lines: [{ t: 'SI 的時間比較：每次 6 支、超音波 5 分鐘、離心 30 分鐘' }] });
-    await tween(2200, id, (e) => T.forEach((t) => t.set({ pellet: 1 - e })));
+    await WS.home(id, 900);
+    WS.sonic(true); WS.screen({ title: 'SonorexDigitec.operate(set_time)', badge: 'sonication', badgeColor: NB, lines: [{ t: 'SI 的時間比較：每次 6 支、超音波 5 分鐘、離心 30 分鐘' }, { t: '沉澱重新分散到新溶劑 → 殘留物溶出', c: '#9fb3c3' }] });
+    await tween(2200, id, (e) => T.forEach((t) => t.set({ disp: SDL.lerp(0.4, 1, e), pellet: 0.6 * (1 - e) })));
     WS.sonic(false);
-    for (let i = 0; i < 2; i++) { await WS.pick(T[i], id); await WS.place(T[i], WS.tubeHome(i), id); }
+    for (let i = 0; i < 2; i++) await tubeFromBath(T[i], i, id);
     for (let i = 2; i < 6; i++) T[i].g.position.copy(WS.tubeHome(i));
     await WS.home(id);
     SDL.lastDone = '沉澱重新分散在新溶劑中，準備下一次離心';
   }
+  const RAG_LINES = (k) => [
+    ['Step 1　用試劑組成查詢句', 'nanoparticles synthesized with the following reagents'],
+    ['Step 2　vector store：cosine 相似度最高的文獻', '新文獻只要切塊、嵌入、加入索引'],
+    ['Step 3　contextual compression 只留洗滌步驟', 'LLMChainExtractor（GPT-4o-mini，T = 0）'],
+    ['Step 4　RAG 提示詞 → JSON 配方', '找不到文獻 → 只用 LLM 內部知識'],
+  ].flatMap(([a, b], j) => [{ t: a, c: j + 1 === k ? '#ffe08a' : j + 1 < k ? '#7dffb0' : '#d6e0e8', bg: j + 1 === k ? '#3a3417' : null }, { t: b, c: '#9fb3c3', ind: 1 }]);
   async function runRAG(id) {
     WS.reset({ n: 6, vol: 6 });
-    WS.cloud(true, 0);
-    const steps = [
-      ['Step 1：用試劑組成查詢句', 'The material was synthesized using precursors: …（程式）／ nanoparticles synthesized with the following reagents（論文）'],
-      ['Step 2：OpenAI Assistant 在 vector store 找 cosine 相似度最高的文獻', '新文獻只要切塊、嵌入、加入索引，不用重訓 LLM，也不用重算整個語料'],
-      ['Step 3：contextual compression retriever 只留下洗滌步驟', 'LLMChainExtractor（GPT-4o-mini，temperature 0）'],
-      ['Step 4：把抽出的洗滌參數放進 RAG 提示詞 → JSON 配方', '找不到文獻或關閉 RAG → 只用 LLM 內部知識'],
-    ];
-    for (let k = 0; k < steps.length; k++) {
-      WS.screen({ title: 'RAG 配方生成', badge: `Step ${k + 1}/4`, badgeColor: NB, lines: steps.map((s, j) => ({ t: s[0], c: j === k ? '#ffe08a' : j < k ? '#7dffb0' : '#d6e0e8', bg: j === k ? '#3a3417' : null })).concat([{ t: ' ' }, { t: steps[k][1], c: '#9fb3c3' }]) });
-      SDL.say(steps[k][0], 'Fig. 5a');
-      if (k === 1) WS.cloud(true, 8);
+    for (let k = 1; k <= 4; k++) {
+      WS.screen({ title: 'RAG 配方生成', badge: `Step ${k}/4`, badgeColor: NB, lines: RAG_LINES(k), map: { k: k >= 2 ? 6 : 0, showQ: k >= 1 } });
+      SDL.say(RAG_LINES(k)[(k - 1) * 2].t, 'Fig. 5a');
       await sleep(2600, id);
     }
     scrRecipe('輸出：TaskPlanner JSON', { desc: '依 WashingPrompt_RAG.txt 模板（示意）', solv: ['H2O', 'Ethanol'], vol: [20, 20], rpm: 8000, time: 1200 });
-    WS.cloud(false);
     SDL.lastDone = 'RAG 四步驟：查詢 → 檢索 → 壓縮抽取 → 生成 JSON';
+  }
+  // Video S1 order: Add Solution → Disperse → Centrifugation → Remove Supernatant
+  async function runVideoS1(id) {
+    WS.reset({ n: 6, vol: 6, mat: 'irru', disp: 1 });
+    scrIdle();
+    SDL.say('Video S1 0:05–1:30「Add Solution」', 'Video S1'); await sleep(1200, id);
+    await addSolution(id, T[0], [{ n: 'H2O', ml: 20 }, { n: 'Ethanol', ml: 20 }]);
+    T.slice(1).forEach((t) => t.set({ vol: 46, disp: 1 }));
+    SDL.say('Video S1 1:35–2:30「Disperse」：管子放進超音波槽', 'Video S1'); await sleep(1000, id);
+    for (let i = 0; i < 2; i++) await tubeToBath(T[i], i, id);
+    for (let i = 2; i < 6; i++) T[i].g.position.copy(WS.BATH[i]);
+    await WS.home(id, 900); WS.sonic(true); await sleep(1800, id); WS.sonic(false);
+    for (let i = 0; i < 2; i++) await tubeFromBath(T[i], i, id);
+    for (let i = 2; i < 6; i++) T[i].g.position.copy(WS.tubeHome(i));
+    SDL.say('Video S1 2:35–5:35「Centrifugation」：放入 → 關門（致動器伸長）→ 離心時手臂待機 → 開門 → 取出', 'Video S1'); await sleep(1200, id);
+    await centrifugeRun(id, T, { detailIn: 1, detailOut: 1 });
+    SDL.say('Video S1 5:40–6:41「Remove Supernatant」：管子送到分注站抽上清液', 'Video S1'); await sleep(1000, id);
+    await pickUncapped(T[0], id);
+    await toCarriage(T[0], id);
+    await WS.home(id, 700);
+    await WS.moveLA(WS.LA.WASH, 1200, id);
+    await removeLiquid(id, T[0]);
+    await backHome(id, T[0]);
+    await WS.home(id);
+    SDL.lastDone = 'Video S1 的四段：Add Solution → Disperse → Centrifugation → Remove Supernatant';
   }
 
   /* =====================================================================
@@ -424,17 +490,27 @@
         const x = x0, top = 50, w = 80, bodyH = 250, coneH = 40;
         // holder
         ctx.fillStyle = '#f3f3f1'; ctx.fillRect(x - 20, top + 170, w + 40, 150);
-        // liquid
-        ctx.fillStyle = '#ef8a2e'; ctx.globalAlpha = 0.85; ctx.beginPath(); ctx.moveTo(x, top + 60); ctx.lineTo(x + w, top + 60); ctx.lineTo(x + w, top + bodyH); ctx.lineTo(x + w / 2, top + bodyH + coneH); ctx.lineTo(x, top + bodyH); ctx.closePath(); ctx.fill(); ctx.globalAlpha = 1;
+        // liquid: failure = still turbid (particle colour); success = clear, pale supernatant
+        ctx.fillStyle = kind === 'none' ? '#e8762b' : '#f6d2ae'; ctx.globalAlpha = kind === 'none' ? 0.92 : 0.7;
+        ctx.beginPath(); ctx.moveTo(x, top + 60); ctx.lineTo(x + w, top + 60); ctx.lineTo(x + w, top + bodyH); ctx.lineTo(x + w / 2, top + bodyH + coneH); ctx.lineTo(x, top + bodyH); ctx.closePath(); ctx.fill(); ctx.globalAlpha = 1;
+        ctx.strokeStyle = 'rgba(255,255,255,.8)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x + 2, top + 60); ctx.lineTo(x + w - 2, top + 60); ctx.stroke();
         // pellet streak (side) or blurred (rear)
+        if (kind === 'none' && panel === 0) { ctx.fillStyle = '#ffffff'; ctx.font = SDL.font(16, 700); ctx.textAlign = 'right'; ctx.fillText('整管混濁、沒有沉澱', x - 10, top + 150); ctx.textAlign = 'left'; }
         if (kind !== 'none') {
           const side = Math.sin(rad(alpha));
           const px = x + w / 2 + side * (w / 2 - 8);
-          ctx.globalAlpha = r.visible ? 0.95 : 0.35;
-          ctx.fillStyle = '#c0390f';
+          ctx.globalAlpha = r.visible ? 1 : 0.4;
+          ctx.fillStyle = '#8f2408';
           if (!r.visible) ctx.filter = 'blur(5px)';
-          ctx.beginPath(); ctx.moveTo(px - 6, top + 150); ctx.lineTo(px + 6, top + 150); ctx.lineTo(x + w / 2 + 3, top + bodyH + coneH - 4); ctx.lineTo(x + w / 2 - 3, top + bodyH + coneH - 4); ctx.closePath(); ctx.fill();
+          ctx.beginPath(); ctx.moveTo(px - 8, top + 170); ctx.lineTo(px + 8, top + 170); ctx.lineTo(x + w / 2 + 6, top + bodyH + coneH - 3); ctx.lineTo(x + w / 2 - 6, top + bodyH + coneH - 3); ctx.closePath(); ctx.fill();
+          ctx.beginPath(); ctx.moveTo(x + 6, top + bodyH + 6); ctx.lineTo(x + w - 6, top + bodyH + 6); ctx.lineTo(x + w / 2, top + bodyH + coneH - 2); ctx.closePath(); ctx.fill();
+          if (r.visible) { ctx.strokeStyle = '#3a0d02'; ctx.lineWidth = 1.5; ctx.stroke(); }
           ctx.filter = 'none'; ctx.globalAlpha = 1;
+          if (panel === 0) {
+            ctx.strokeStyle = '#ffffff'; ctx.fillStyle = '#ffffff'; ctx.lineWidth = 1.5; ctx.font = SDL.font(16, 700);
+            ctx.beginPath(); ctx.moveTo(x - 4, top + 110); ctx.lineTo(x - 50, top + 110); ctx.stroke(); ctx.textAlign = 'right'; ctx.fillText('上清液', x - 54, top + 116);
+            ctx.beginPath(); ctx.moveTo(x - 4, top + bodyH + 14); ctx.lineTo(x - 50, top + bodyH + 30); ctx.stroke(); ctx.fillText(r.visible ? '沉澱' : '沉澱（背面）', x - 54, top + bodyH + 36); ctx.textAlign = 'left';
+          }
         }
         // tube outline + cap
         ctx.strokeStyle = 'rgba(255,255,255,.7)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x, top); ctx.lineTo(x, top + bodyH); ctx.lineTo(x + w / 2, top + bodyH + coneH); ctx.lineTo(x + w, top + bodyH); ctx.lineTo(x + w, top); ctx.stroke();
@@ -600,12 +676,12 @@
      ===================================================================== */
   const CAM = {
     over: [1.45, 1.75, 1.75, 0.0, 0.98, 0.0], cen: [1.25, 1.65, 0.95, 0.55, 1.0, 0.0], rotor: [0.85, 1.55, 0.45, 0.64, 1.02, 0.0],
-    disp: [-0.1, 1.3, 0.9, -0.52, 0.95, 0.1], screen: [-0.3, 1.6, 0.85, -0.3, 1.55, -0.54], llm: [0.15, 1.55, 1.25, -0.4, 1.4, -0.2],
+    disp: [-0.1, 1.3, 0.9, -0.52, 0.95, 0.1], screen: [-0.3, 1.6, 0.85, -0.3, 1.55, -0.54], llm: [-0.62, 1.62, 0.72, -0.3, 1.68, -0.54],
     bench: [0.9, 1.35, 1.35, 0.0, 0.9, 0.2], bath: [-0.05, 1.3, 0.55, -0.48, 0.9, -0.2],
   };
   const chapters = [
     {
-      id: 'overview', no: 0, t: '總覽：會看、會想的洗滌平台', sec: 'Abstract · Fig. 1', en: 'Overview', cam: CAM.over,
+      id: 'overview', t: '總覽：會看、會想的洗滌平台', sec: 'Abstract · Fig. 1', en: 'Overview', cam: CAM.over,
       enter: () => { WS.reset({ vol: 6 }); scrIdle(); },
       html: () => `
         <div class="box key"><span class="bt">一句話</span>把奈米粒子的<b>離心洗滌</b>（加溶劑 → 離心 → 抽上清液，重複）做成全自動、而且能隨情況調整：用<b>視覺 AI</b>處理「看」的變化（離心機孔位每次不同、沉澱看不清楚），用<b>LLM</b>處理「想」的變化（配方怎麼定、失敗了怎麼改）。</div>
@@ -622,8 +698,8 @@
       acts: { play: runOverview },
     },
     {
-      id: 'intro', no: 1, t: '動機：為什麼洗滌很難自動化', sec: '§1 Introduction', en: 'Why washing needs adaptivity', cam: CAM.bench,
-      enter: () => { WS.reset({ vol: 40, pellet: 1 }); scrIdle(); },
+      id: 'intro', t: '動機：為什麼洗滌很難自動化', sec: '§1 Introduction', en: 'Why washing needs adaptivity', cam: CAM.bench,
+      enter: () => { WS.reset({ vol: 40, pellet: 1, disp: 0 }); scrIdle(); },
       html: () => `
         <h3>現況</h3>
         <p>自動化在反應篩選、材料合成這類<b>預先定義、重複</b>的工作最成功；真實實驗需要依情況做決定，規則式自動化很難做到。</p>
@@ -639,7 +715,7 @@
         <p>整合電腦視覺、LLM、機器人運動規劃；以 NiFe-LDH、IrRu 雙金屬粒子、CdSe/CdS 量子點驗證，和人工洗滌、未洗滌比較：再現性相當或更好、殘留有機／無機物去除更好、材料性能提升。</p>`,
     },
     {
-      id: 'hardware', no: 2, t: '硬體平台', sec: '§2.1 · Fig. 2 · SI Fig. S1–S9 · Table S1', en: 'Automated hardware platform', cam: CAM.over,
+      id: 'hardware', t: '硬體平台', sec: '§2.1 · Fig. 2 · SI Fig. S1–S9 · Table S1', en: 'Automated hardware platform', cam: CAM.over,
       enter: () => { WS.reset({ vol: 6 }); scrIdle(); },
       html: () => `
         ${act('tour', '▶ 設備導覽（逐一飛過去看說明）')}
@@ -649,7 +725,8 @@
         <tr><td><a href="#" data-card="webcam">相機</a></td><td>Logitech BRIO 4K，裝在手臂上（Fig. S2b）</td></tr>
         <tr><td><a href="#" data-card="dispenser">多頭分注器</a></td><td>線性致動器（垂直 350 mm）＋ MG996R 伺服旋轉針頭座；中央 1 支抽液、周圍 4 支注液；Cavro XCalibur 注射泵、NEXT 液體泵（Fig. S3）</td></tr>
         <tr><td><a href="#" data-card="deskla">橫移致動器</a></td><td>把容器送到手臂搆不到的分注站（Fig. S4）</td></tr>
-        <tr><td><a href="#" data-card="centrifuge">離心機</a></td><td>Hanil Scientific Combi R515；Arduino＋繼電器序列控制；<a href="#" data-card="doorAct">牆上線性致動器</a>開關門（Fig. S5）</td></tr>
+        <tr><td><a href="#" data-card="centrifuge">離心機</a></td><td>Hanil Scientific Combi R515；Arduino＋繼電器序列控制；<a href="#" data-card="doorAct">牆上線性致動器</a>開關門（Fig. S5）：開門時縮短、貼著打開的門；關門時伸長成斜線（Video S1）</td></tr>
+        <tr><td><a href="#" data-card="gantry">XYZ 致動器</a></td><td>Video S1 手臂後方的黑色龍門架；程式 <code>transfer_liquid()</code> 經 TCP 呼叫它轉移樣品（正文未描述）</td></tr>
         <tr><td><a href="#" data-card="bath">超音波槽</a></td><td>BANDELIN SONOREX DIGITEC；3D 列印架一次 6 支（Fig. S6）</td></tr>
         <tr><td>架子</td><td><a href="#" data-card="funnel">綠：對正漏斗</a>、<a href="#" data-card="holderBlack">黑：Falcon 管</a>、<a href="#" data-card="holderOrange">橘：小瓶</a>（Fig. S7）</td></tr>
         <tr><td><a href="#" data-card="capper">旋蓋機</a></td><td>藍色夾頭固定、黑色本體旋轉開關蓋、綠色板放蓋子（Fig. S8）</td></tr></tbody></table>
@@ -663,7 +740,7 @@
       acts: { tour: runTour },
     },
     {
-      id: 'workflow', no: 3, t: '工作流程：加液 → 離心 → 抽液', sec: '§2.1 · Fig. 2 · WashingTask', en: 'Three-step washing loop', cam: CAM.bench,
+      id: 'workflow', t: '工作流程：加液 → 離心 → 抽液', sec: '§2.1 · Fig. 2 · WashingTask', en: 'Three-step washing loop', cam: CAM.bench,
       enter: () => { WS.reset({ vol: 6 }); scrIdle(); },
       html: () => `
         <p>${fig('Fig. 2')} 三步驟洗滌：<b>加溶液 → 離心 → 移除上清液</b>；視覺確認容器是否正確放進離心機、離心是否成功，才進行下一步。這個循環依使用者設定的次數重複。超音波槽在加溶劑後打散沉澱。</p>
@@ -675,13 +752,37 @@
         <li><b>centrifugation</b>：6 支用視覺放進轉子 → 關門 → <code>CentriStart(set_time)</code> → 開門 → 換 VGC10 → 用視覺取出 → 換回 RG6</li>
         <li><b>remove_liquid</b>（每支管）：滑軌送到拍照位置 → <code>ViewPointAlgorithm</code> → 成功就抽上清液（<code>Filling(target_time=40, target_volume=60)</code>），失敗記下批號</li>
         <li>有失敗 → <code>handle_failure_with_LLM()</code> 產生新配方（存成 JSON）→ 用新配方再跑一次</li></ol>
+        <div class="box note"><span class="bt">開關蓋 ${guess()}</span>分注針頭要伸進管口，所以加溶劑、抽上清液前要開蓋；離心與超音波時管子要蓋好（SI Fig. S6、S11 與 Video S1、S3 的管子都有紅蓋）。論文沒寫開關蓋的時機，本頁用旋蓋機（Fig. S8）在這兩個時間點開／關蓋。</div>
         <div class="box note"><span class="bt">${mine('程式觀察')}</span><code>sonicTask()</code> 有寫但主程式沒呼叫；配方的 <code>NumberofCentrifugation</code>（3 次）在這支腳本裡也沒有明確的迴圈，主程式是「跑一輪＋失敗時重跑一輪」。實際的循環次數控制可能在其他排程程式。</div>
         <h3>溶劑對應 ${codeT()}</h3>
         <table class="t"><tr><th>Ethanol</th><td>XCalibur 位址 1</td></tr><tr><th>Acetone</th><td>位址 2</td></tr><tr><th>H₂O</th><td>位址 5</td></tr></table>`,
       acts: { add: async (id) => { WS.reset({ vol: 6 }); await addSolution(id, T[0], [{ n: 'H2O', ml: 20 }, { n: 'Ethanol', ml: 20 }]); await WS.home(id); SDL.lastDone = '加溶劑完成：H₂O 20 mL + Ethanol 20 mL'; }, sonic: runSonic },
     },
     {
-      id: 'centri', no: 4, t: '離心機視覺：找孔位與取放順序', sec: '§2.2 · §4.2 · Fig. 3 · SI Fig. S12', en: 'Vision-based motion planning: centrifugation', cam: CAM.cen,
+      id: 'videos', t: 'SI 影片 S1–S3', sec: 'Supporting Information · Video S1–S3', en: 'Supplementary videos', cam: CAM.over,
+      enter: () => { WS.reset({ vol: 6, disp: 1 }); scrIdle(); },
+      html: () => `
+        <p>論文附了三支影片（mmc2–mmc4）。影片本身不放在本站，請到<a href="https://doi.org/10.1016/j.cej.2026.178469" target="_blank" rel="noopener">論文頁面</a>的 Appendix A（Supplementary data）觀看；這裡整理每支影片的內容與時間點，並用 3D 依相同順序重演。</p>
+        ${act('s1', '▶ 依 Video S1 的順序播放（4 段）')}
+        <h3>Video S1：NANOPARTICLE WASHING SYSTEM DEMO（6 分 41 秒）</h3>
+        <p class="legend-mini">直式手機畫面，左下角有段落標題。對應內文「Video S1 shows the operation of each hardware component」。</p>
+        <div class="tw"><table class="t"><thead><tr><th>時間</th><th>段落</th><th>影片中的動作</th></tr></thead><tbody>
+        <tr><td>0:00</td><td>標題</td><td>NANOPARTICLE WASHING SYSTEM DEMO</td></tr>
+        <tr><td>0:05–1:30</td><td><b>Add Solution</b></td><td>手臂從前方管架取管 → 放到滑軌的容器座 → 滑軌把管子送到左前方的分注器注入溶劑 → 送回、放回；多支管依序進行</td></tr>
+        <tr><td>1:35–2:30</td><td><b>Disperse</b></td><td>手臂把管子放進左後方的超音波槽（槽緣貼黃色膠帶），超音波後取回</td></tr>
+        <tr><td>2:35–2:50</td><td><b>Centrifugation</b>：放入、關門</td><td>手臂把管子放進轉子；牆上的致動器<b>伸長</b>，把門往前推下關上</td></tr>
+        <tr><td>2:50–4:30</td><td>離心中</td><td>門關著、致動器呈長斜線；手臂停在超音波槽上方的待機姿勢</td></tr>
+        <tr><td>4:35–5:35</td><td>開門、取出</td><td>致動器<b>縮回</b>把門拉開（打開後致動器幾乎貼著門）；手臂伸進離心機逐支取出、放到前方的架子</td></tr>
+        <tr><td>5:40–6:41</td><td><b>Remove Supernatant</b></td><td>管子放到滑軌 → 送到分注器抽上清液 → 送回</td></tr></tbody></table></div>
+        <div class="box note"><span class="bt">${mine('影片觀察')}</span>影片解析度只有 560 × 412、主體是直式畫面，取出時用的是哪一支夾爪、針頭的深度等細節看不清楚，本頁不從影片下結論，這些仍依論文與程式碼。影片中的管子都戴紅色蓋子；手臂後方還有一座黑色 XYZ 龍門架（3D 已加入）。</div>
+        <h3>Video S2：即時偵測與排序（6 秒）</h3>
+        <p>2 × 2 畫面：左邊 YOLACT 推論（紫色遮罩、F／H 編號與角度），右邊原始影像；夾爪手指在畫面下緣。細節見 <a href="#" data-ch="centri">離心機視覺</a>。</p>
+        <h3>Video S3：Centrifugation Task 反覆測試（49 秒，縮時）</h3>
+        <p>標題「Cycle 1–5」：每輪放入 6 支 → 關門 → 離心 → 開門 → 取出。對應內文 10 輪 × 6 支、100% 成功的可靠度測試（影片呈現到第 5 輪）。見 <a href="#" data-ch="vision-eval">視覺模型：訓練與評估</a>。</p>`,
+      acts: { s1: runVideoS1 },
+    },
+    {
+      id: 'centri', t: '離心機視覺：找孔位與取放順序', sec: '§2.2 · §4.2 · Fig. 3 · SI Fig. S12', en: 'Vision-based motion planning: centrifugation', cam: CAM.cen,
       enter: () => { WS.reset({ vol: 40 }); scrIdle(); },
       html: () => `
         <p>每次離心後轉子停的角度都不同，但手臂從固定位置看；而且轉子<b>左右對稱</b>，離心後分不出哪支是哪支。解法：轉子內側貼<b>紅、藍、黃</b>三色貼紙（選和管蓋顏色對比明顯的），用顏色辨識決定取放順序。</p>
@@ -694,6 +795,7 @@
         <div class="eq">Δθ = θ<sub>color</sub> − θ<sub>object</sub><span class="no">(3)</span></div>
         <p>依 Δθ 排序 = 從參考貼紙開始<b>順時針</b>。再把物件的影像座標加到「轉子中心在手臂座標系的位置」上，得到取放位置。</p>
         ${W('wRotor')}
+        <div class="box key"><span class="bt">Video S2（6 秒）</span>2 × 2 畫面：左邊是 YOLACT 即時推論（紫色遮罩、綠色 F1–F5／H1–H2 編號，編號下方是各物件的角度數字），右邊是同一時刻的原始影像（紅蓋的 Falcon 管、轉子中心、色貼紙）。上下兩列是不同的擺放狀態。畫面下方看得到夾爪手指 → 相機確實裝在手臂上、從轉子正前上方往下拍。上面的互動元件就是在重現這個畫面的計算。</div>
         <div class="box code"><span class="bt">論文 vs 程式 ${codeT()} ${mine()}</span><ul>
         <li>程式 <code>calculate_angle()</code> 是算每個物件（和貼紙）<b>相對轉子中心</b>的角度，再相減；論文式 (1) 寫成貼紙與物件的相對向量。排序結果都是從參考色順時針。</li>
         <li>參考色在配方 JSON 裡：<code>"PriorityReferenceColor": "Blue"</code>。</li>
@@ -704,8 +806,8 @@
       acts: { play: runCentrifuge },
     },
     {
-      id: 'super', no: 5, t: '上清液移除與不確定度', sec: '§2.3 · §4.3 · Fig. 4 · SI Fig. S13–S16', en: 'Vision-based motion planning: supernatant removal', cam: CAM.disp,
-      enter: () => { WS.reset({ vol: 40, pellet: 1, color: '#ef8a2e', pelColor: '#c0390f' }); scrIdle(); },
+      id: 'super', t: '上清液移除與不確定度', sec: '§2.3 · §4.3 · Fig. 4 · SI Fig. S13–S16', en: 'Vision-based motion planning: supernatant removal', cam: CAM.disp,
+      enter: () => { WS.reset({ vol: 40, pellet: 1, disp: 0, mat: 'qd' }); scrIdle(); },
       html: () => `
         <p>離心後先判斷「<b>有沒有沉澱、有沒有分相</b>」（detect the precipitate），再抽上清液。這一步用 <b>Latent Mask R-CNN</b>：它能偵測並量化不確定度。</p>
         <div class="acts">${act('rear', '▶ 沉澱在背面（會重拍）')}${act('clear', '▶ 清楚的成功', true)}${act('none', '▶ 沒有沉澱', true)}</div>
@@ -731,7 +833,7 @@
       acts: { rear: (id) => runInspect(id, 'rear'), clear: (id) => runInspect(id, 'clear'), none: (id) => runInspect(id, 'none') },
     },
     {
-      id: 'vision-eval', no: 6, t: '視覺模型：訓練與評估', sec: '§2.2–2.3 · §4.1 · SI Fig. S11, S14, S17', en: 'Training datasets and evaluation', cam: CAM.rotor,
+      id: 'vision-eval', t: '視覺模型：訓練與評估', sec: '§2.2–2.3 · §4.1 · SI Fig. S11, S14, S17', en: 'Training datasets and evaluation', cam: CAM.rotor,
       enter: () => { WS.reset({ vol: 40 }); scrIdle(); },
       html: () => `
         <h3>YOLACT（離心機任務）§4.1.1</h3>
@@ -740,6 +842,7 @@
         <tr><th>硬體／分割</th><td>NVIDIA RTX A4000；訓練 80%、驗證 20%；其他參數用預設</td></tr></table>
         ${stats([['mAP @ IoU 0.5', '99.99%', 'Fig. S11'], ['取放實測', '60 / 60', '1,000 rpm、1 分鐘 × 10 輪 × 6 支']])}
         <p>${fig('Fig. S11a')} falcon、hole、rotor 的 AP 在 IoU 0.5 到約 0.85 幾乎都是 100%，0.9 開始下降，0.95 時大幅下降（hole 最低）。${fig('Fig. S11b')} 放入與取出各 60 次：感知 60/60、執行 60/60、任務成功 60/60。</p>
+        <p><b>Video S3（49 秒，縮時）</b>：標題「Cycle 1–5 · Centrifugation Task」。每一輪：從黑色管架把紅蓋管放進轉子 → 致動器關門 → 離心 → 開門 → 取出放回。影片呈現到第 5 輪；論文的可靠度測試是 10 輪 × 6 支 = 60 次。</p>
         <p class="legend-mini">相機固定在面對轉子的位置，所以影像彼此相似；作者說明這反映實際操作環境，不是資料蒐集造成的假象。</p>
         <div class="box note"><span class="bt">${mine('程式觀察')}</span>repo 的權重檔名是 <code>yolact_base_34_3000.pth</code>（第 34 epoch、第 3000 次迭代），和論文「最多 1,000 次迭代」的寫法不同。</div>
         <h3>Latent Mask R-CNN（上清液）§4.1.2</h3>
@@ -755,12 +858,12 @@
         <p>三個模型（Latent、Mask R-CNN、YOLACT）的<b>沉澱</b>類 AP 都比較低：形狀不規則，而且沉澱在管子後側時會被管壁與溶液扭曲。</p>`,
     },
     {
-      id: 'llm', no: 7, t: 'LLM 配方推薦（RAG）', sec: '§2.3 · §4.4 · §4.6 · Fig. 5a · SI Fig. S18–S21, Table S2', en: 'Adaptive washing parameter recommendation', cam: CAM.llm,
-      enter: () => { WS.reset({ vol: 6 }); WS.cloud(true, 0); scrIdle(); },
-      leave: () => WS.cloud(false),
+      id: 'llm', t: 'LLM 配方推薦（RAG）', sec: '§2.3 · §4.4 · §4.6 · Fig. 5a · SI Fig. S18–S21, Table S2', en: 'Adaptive washing parameter recommendation', cam: CAM.llm,
+      enter: () => { WS.reset({ vol: 6 }); WS.screen({ title: 'RAG 配方生成', badge: 'vector store', badgeColor: NB, lines: RAG_LINES(0), map: { k: 6, showQ: true } }); },
       html: () => `
         <p>目標不只是根據試劑推薦參數（溶劑種類與體積、離心轉速與時間），還要在<b>第一次失敗時</b>也能確保沉澱成功。核心是 <b>RAG</b>（retrieval-augmented generation）：用使用者給的合成試劑，查詢<b>使用者自己的文獻資料庫</b>，找出適合的洗滌方法。</p>
         ${act('play', '▶ 播放 RAG 四步驟')}
+        <div class="box note"><span class="bt">向量資料庫畫在哪裡？</span>向量資料庫是 OpenAI 雲端上的 vector store，不是實驗室裡的實體物件，所以本頁把它畫在牆上的控制畫面：右半邊是「每段文獻切塊的嵌入向量」投影到 2D 的示意圖，橘點是查詢、綠線連到 cosine 相似度最高的幾塊。下方的互動元件會用真的 cosine 計算（關鍵字向量）示範同一件事。${guess()}</div>
         <h3>四步驟 ${fig('Fig. 5a')}</h3>
         <ol class="steps"><li>用輸入的試劑組查詢句：「nanoparticles synthesized with the following reagents」。</li>
         <li>OpenAI Assistant 在 <b>OpenAI vector store</b> 找最相關的文獻（嵌入向量的 cosine 相似度最高者）。新文獻只要切塊、嵌入、加入索引；<b>不用重訓 LLM，也不用重算整個語料的嵌入</b>。</li>
@@ -787,8 +890,8 @@
       acts: { play: runRAG },
     },
     {
-      id: 'fail', no: 8, t: '失敗回饋迴圈', sec: '§2.3 · §4.5 · Fig. 5b–c · SI Fig. S22, S25, S27', en: 'Cognitive failure feedback', cam: CAM.disp,
-      enter: () => { WS.reset({ vol: 40, color: '#2b2b2b', pelColor: '#111' }); scrIdle(); },
+      id: 'fail', t: '失敗回饋迴圈', sec: '§2.3 · §4.5 · Fig. 5b–c · SI Fig. S22, S25, S27', en: 'Cognitive failure feedback', cam: CAM.disp,
+      enter: () => { WS.reset({ vol: 40, mat: 'irru', disp: 1 }); scrIdle(); },
       html: () => `
         <p>推薦的參數失敗時，系統觸發<b>認知適應的失敗回饋</b>：分析上一次的嘗試與失敗模式，讓 LLM 提出替代配方——不重訓、不需要外部資料集（提示詞見 Fig. S22）。</p>
         ${act('play', '▶ IrRu（PVP）：失敗 → 修正 → 成功')}
@@ -810,8 +913,8 @@
       acts: { play: runFailure },
     },
     {
-      id: 'val-cat', no: 9, t: '驗證 1：NiFe-LDH 與 IrRu', sec: '§2.4.1–2.4.2 · Fig. 6a–d · SI Table S3–S4, Fig. S29–S31', en: 'Validation: electrocatalysts', cam: CAM.bench,
-      enter: () => { WS.reset({ vol: 40, pellet: 1, color: '#9fae6b', pelColor: '#5a6b2c', opacity: 0.6 }); scrIdle(); },
+      id: 'val-cat', t: '驗證 1：NiFe-LDH 與 IrRu', sec: '§2.4.1–2.4.2 · Fig. 6a–d · SI Table S3–S4, Fig. S29–S31', en: 'Validation: electrocatalysts', cam: CAM.bench,
+      enter: () => { WS.reset({ vol: 40, pellet: 1, disp: 0, mat: 'nife' }); scrIdle(); },
       html: () => `
         <p>每種材料比較三種條件：<b>不洗（基準）、人工洗、自動系統用 LLM 推薦參數洗</b>，看洗滌對結構、化學、功能的影響。</p>
         <h3>NiFe-LDH（PVP）§2.4.1</h3>
@@ -829,8 +932,8 @@
         <div class="box note">過電位的具體數值只在圖中，內文沒有給，所以這裡不列數字。表 S4 的 LLM only 路線也示範了失敗回饋：配方 1（H₂O/EtOH）→ 配方 2（EtOH/Acetone 30/12）。</div>`,
     },
     {
-      id: 'val-qd', no: 10, t: '驗證 2：CdSe/CdS 量子點', sec: '§2.4.3 · Fig. 6e–f · SI Table S5–S6, Fig. S32–S33', en: 'Validation: quantum dots', cam: CAM.bench,
-      enter: () => { WS.reset({ vol: 40, pellet: 1, color: '#ef8a2e', pelColor: '#c0390f' }); scrIdle(); },
+      id: 'val-qd', t: '驗證 2：CdSe/CdS 量子點', sec: '§2.4.3 · Fig. 6e–f · SI Table S5–S6, Fig. S32–S33', en: 'Validation: quantum dots', cam: CAM.bench,
+      enter: () => { WS.reset({ vol: 40, pellet: 1, disp: 0, mat: 'qd' }); scrIdle(); },
       html: () => `
         <p>量子點的光學與電子性質對<b>粒徑分佈</b>非常敏感 → 純化直接影響均一性、純度、再現性，而純化效果取決於洗滌參數（表 S5）。</p>
         <h3>535 nm 副峰的批次 ${fig('Fig. 6e')}</h3>
@@ -860,7 +963,7 @@
       },
     },
     {
-      id: 'throughput', no: 11, t: '產能與成本', sec: 'SI Fig. S10 · §2.1', en: 'Manual vs automated', cam: CAM.over,
+      id: 'throughput', t: '產能與成本', sec: 'SI Fig. S10 · §2.1', en: 'Manual vs automated', cam: CAM.over,
       enter: () => { WS.reset({ vol: 40 }); scrIdle(); },
       html: () => `
         <p>${fig('Fig. S10a')} 同樣條件（6 支樣品、離心 30 分鐘、超音波 5 分鐘）下，一輪的時間：</p>
@@ -873,8 +976,8 @@
       mount: (b) => mountThroughput($('#wTp', b)),
     },
     {
-      id: 'si-syn', no: 12, t: 'SI：合成與電化學細節', sec: 'Supporting Information §4', en: 'Materials and synthesis details', cam: CAM.bench,
-      enter: () => { WS.reset({ vol: 40, pellet: 1 }); scrIdle(); },
+      id: 'si-syn', t: 'SI：合成與電化學細節', sec: 'Supporting Information §4', en: 'Materials and synthesis details', cam: CAM.bench,
+      enter: () => { WS.reset({ vol: 40, pellet: 1, disp: 0, mat: 'nife' }); scrIdle(); },
       html: () => `
         <h3>NiFe-LDH</h3>
         <p>Ni(NO₃)₂·6H₂O 6 mmol、Fe(NO₃)₃·9H₂O 2 mmol、PVP 1 g 溶於 50 mL 去離子水（室溫攪拌）。另配鹼液：NaOH 12 mmol＋Na₂CO₃ 6 mmol 溶於 10 mL 水，逐滴加入，再攪拌 30 分鐘。離心收集，<b>用去離子水＋乙醇洗 3 次</b>，70 °C 烘箱過夜。</p>
@@ -894,7 +997,7 @@
         <tr><th>量測</th><td>LSV：5 mV s⁻¹，電流以幾何面積正規化；室溫大氣下</td></tr></table>`,
     },
     {
-      id: 'concl', no: 13, t: '結論與限制', sec: '§3 Conclusions', en: 'Conclusions', cam: CAM.over,
+      id: 'concl', t: '結論與限制', sec: '§3 Conclusions', en: 'Conclusions', cam: CAM.over,
       enter: () => { WS.reset({ vol: 6 }); scrIdle(); },
       html: () => `
         <h3>結論</h3>
@@ -912,7 +1015,7 @@
         <tr><th>視覺</th><td>沉澱類 AP 較低；沉澱在後側時受管壁與溶液扭曲影響。</td></tr></table>`,
     },
     {
-      id: 'code', no: 14, t: 'GitHub 程式碼對照', sec: 'KIST-CSRC/washingModule', en: 'Code walkthrough', cam: CAM.over,
+      id: 'code', t: 'GitHub 程式碼對照', sec: 'KIST-CSRC/washingModule', en: 'Code walkthrough', cam: CAM.over,
       enter: () => { WS.reset({ vol: 6 }); scrIdle(); },
       html: () => `
         <p>論文的 Data availability 指向 <a href="https://github.com/KIST-CSRC/washingModule" target="_blank" rel="noopener">KIST-CSRC/washingModule</a>（部分結果資料、程式與說明）。repo 沒有放授權檔，所以這裡只描述邏輯、引用很短的片段。</p>
@@ -946,7 +1049,7 @@ if high:
         <li><code>sonicTask()</code>、<code>CappingProtocol()</code> 存在，但主流程腳本沒有呼叫。</li></ul>`,
     },
     {
-      id: 'glossary', no: 15, t: '名詞速查', sec: 'Glossary', en: 'Terms', cam: CAM.over,
+      id: 'glossary', t: '名詞速查', sec: 'Glossary', en: 'Terms', cam: CAM.over,
       enter: () => { WS.reset({ vol: 6 }); scrIdle(); },
       html: () => `
         <table class="t">

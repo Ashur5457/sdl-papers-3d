@@ -476,6 +476,7 @@
     // tool angle phi: 0 = horizontal outward, -PI/2 = pointing down
     static phiOf(mode) { return mode === 'flat' ? 0 : mode === 'down' ? -Math.PI / 2 : typeof mode === 'number' ? mode : -Math.PI / 2; }
     ik(worldTarget, mode = 'down') {
+      this.root.updateMatrixWorld();
       const p = this.root.worldToLocal(worldTarget.clone());
       const yaw = Math.atan2(p.x, p.z);
       const phi = Arm.phiOf(mode);
@@ -596,9 +597,46 @@
       };
     });
     $('#btnTheme').onclick = SDL.toggleTheme;
+    initReaderTools();
     const start = idxFromHash();
     SDL.go(start >= 0 ? start : 0, true);
   };
+  // Reading panel: drag the left edge to resize (saved per browser), A− / A+ to zoom the text
+  function initReaderTools() {
+    const app = $('#app'), reader = $('#reader');
+    const KW = 'sdlp-readW', KZ = 'sdlp-readZoom';
+    const get = (k) => { try { return localStorage.getItem(k); } catch (e) { return null; } };
+    const set = (k, v) => { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) { /* ignore */ } };
+    const navW = () => { const n = $('#nav'); return n && getComputedStyle(n).display !== 'none' ? n.offsetWidth : 0; };
+    const clampW = (w) => SDL.clamp(w, 300, Math.max(320, window.innerWidth - navW() - 280));
+    const applyW = (w) => { if (w == null) app.style.removeProperty('--readW'); else app.style.setProperty('--readW', Math.round(clampW(w)) + 'px'); };
+    const w0 = +get(KW); if (w0) applyW(w0);
+    const sp = document.createElement('div');
+    sp.id = 'splitter'; sp.tabIndex = 0; sp.setAttribute('role', 'separator'); sp.setAttribute('aria-orientation', 'vertical');
+    sp.setAttribute('aria-label', '拖曳調整閱讀欄寬度（雙擊還原）'); sp.title = '拖曳調整閱讀欄寬度（雙擊還原）';
+    reader.appendChild(sp);
+    let drag = null;
+    sp.addEventListener('pointerdown', (e) => { drag = { x: e.clientX, w: reader.offsetWidth }; sp.setPointerCapture(e.pointerId); sp.classList.add('drag'); document.body.classList.add('resizing'); e.preventDefault(); });
+    sp.addEventListener('pointermove', (e) => { if (!drag) return; applyW(drag.w + (drag.x - e.clientX)); });
+    const end = () => { if (!drag) return; drag = null; sp.classList.remove('drag'); document.body.classList.remove('resizing'); set(KW, reader.offsetWidth); };
+    sp.addEventListener('pointerup', end); sp.addEventListener('pointercancel', end);
+    sp.addEventListener('dblclick', () => { applyW(null); set(KW, null); });
+    sp.addEventListener('keydown', (e) => {
+      if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+      e.preventDefault(); e.stopPropagation();
+      applyW(reader.offsetWidth + (e.key === 'ArrowLeft' ? 30 : -30)); set(KW, reader.offsetWidth);
+    });
+    window.addEventListener('resize', () => { const w = +get(KW); if (w) applyW(w); });
+    const tools = document.createElement('div'); tools.id = 'rtools';
+    tools.innerHTML = '<button type="button" data-z="-1" title="縮小文字">A−</button><button type="button" data-z="0" title="原始大小">100%</button><button type="button" data-z="1" title="放大文字">A+</button>';
+    reader.appendChild(tools);
+    let z = +get(KZ) || 1;
+    const applyZ = () => { app.style.setProperty('--readZoom', z); tools.querySelector('[data-z="0"]').textContent = Math.round(z * 100) + '%'; };
+    applyZ();
+    tools.querySelectorAll('button').forEach((b) => b.addEventListener('click', () => {
+      const d = +b.dataset.z; z = d === 0 ? 1 : SDL.clamp(Math.round((z + d * 0.1) * 10) / 10, 0.8, 1.6); applyZ(); set(KZ, z);
+    }));
+  }
   function idxFromHash() {
     const m = /(?:^#|&)c=([\w-]+)/.exec(location.hash);
     if (!m) return -1;

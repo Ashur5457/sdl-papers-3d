@@ -299,7 +299,7 @@
 
   /* ---------- robot motions ---------- */
   const dirFromBase = (p) => { const b = arm.root.position; const d = V(p.x - b.x, 0, p.z - b.z); return d.normalize(); };
-  CL.center = (v) => v.g.localToWorld(V(0, v.h / 2, 0));
+  CL.center = (v) => { v.g.updateWorldMatrix(true, false); return v.g.localToWorld(V(0, v.h / 2, 0)); };
   let held = null;
   CL.held = () => held;
   CL.home = async (id, ms = 1300) => { await arm.moveTo(HOME, ms, id, 'flat', 0); };
@@ -327,6 +327,7 @@
   };
   // position the held vessel beside the dish so that rolling (+) tips the lip over the dish
   CL.pourPose = (dst, v) => {
+    dst.g.updateWorldMatrix(true, false);
     const top = dst.g.localToWorld(V(0, dst.h, 0));
     let tcp = top.clone();
     for (let k = 0; k < 3; k++) {
