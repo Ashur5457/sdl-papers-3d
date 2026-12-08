@@ -235,6 +235,7 @@
     if (SCR.foot) { ctx.fillStyle = '#9fb0c0'; ctx.font = SDL.font(20, 500); ctx.fillText(SCR.foot, 28, h - 42); }
   }, -0.8, 1.4, -0.5, null, { ry: 0.55 });
   SDL.OBJ.screen = screen;
+  SDL.zoomable('screen', screen, 'CLAIRify 畫面（示意）', '自然語言 → XDL（含 verifier 錯誤）→ TAMP 計畫；動畫播放時會即時更新。不是論文的介面截圖。');
   SDL.tag(screen, 'screen');
   CL.screen = (s) => { Object.assign(SCR, s); screen.tex.redraw(); };
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { screen.tex.redraw(); ikaDisp.tex.redraw(CL.ikaState); sDisp.tex.redraw(0); });

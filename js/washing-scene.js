@@ -408,7 +408,8 @@
     ['文獻 A', '文獻 B', '文獻 C', '文獻 D', '文獻 E'].forEach((t, k) => { const [x, y] = P([CL[k][0], CL[k][1] - 0.17]); ctx.fillText(t, x - 26, y); });
     ctx.fillText('每點 = 一段 800 tokens 的切塊', x0 + 16, y0 + h - 26);
   }
-  SDL.OBJ.screen = screen; SDL.tag(screen, 'screen');
+  SDL.OBJ.screen = screen;
+  SDL.zoomable('screen', screen, '控制畫面（示意）', 'RAG 步驟、向量資料庫的 2D 投影、配方 JSON、失敗回饋；動畫播放時會即時更新。不是論文的介面。'); SDL.tag(screen, 'screen');
   WS.screen = (s) => { SCR.map = null; Object.assign(SCR, s); screen.tex.redraw(); };
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { screen.tex.redraw(); WS.cenShow({ rpm: 0, msg: 'Ready' }); });
 

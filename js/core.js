@@ -269,7 +269,49 @@
     m.tex = tex;
     return m;
   };
-  SDL.font = (px, weight = 500, fam = 'body') =>
+
+  /* ---------------- screen viewer: show a 3D screen's canvas large, live ---------------- */
+  const zoomables = {};
+  let openZoom = null;
+  SDL.zoomable = (id, mesh, title, note) => { zoomables[id] = { mesh, title, note }; };
+  SDL.hasZoomable = () => Object.keys(zoomables).length > 0;
+  function viewerEl() {
+    let v = $('#scrView');
+    if (v) return v;
+    v = document.createElement('section');
+    v.id = 'scrView'; v.hidden = true; v.setAttribute('aria-label', '螢幕放大檢視');
+    v.innerHTML = '<div class="sv-head"><b class="sv-title"></b><span class="sv-note"></span>' +
+      '<div class="seg sv-mode" role="group" aria-label="大小"><button type="button" data-m="fit" aria-pressed="true">符合視窗</button><button type="button" data-m="full" aria-pressed="false">原始大小</button></div>' +
+      '<button type="button" class="sv-x" aria-label="關閉放大檢視" title="關閉（Esc）">×</button></div><div class="sv-body fit"></div>';
+    $('#stage').appendChild(v);
+    v.querySelector('.sv-x').onclick = () => SDL.closeScreen();
+    v.querySelectorAll('.sv-mode button').forEach((b) => b.addEventListener('click', () => {
+      v.querySelectorAll('.sv-mode button').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+      v.querySelector('.sv-body').classList.toggle('fit', b.dataset.m === 'fit');
+    }));
+    return v;
+  }
+  SDL.openScreen = function (id) {
+    const Z = zoomables[id || Object.keys(zoomables)[0]];
+    if (!Z) return;
+    SDL.hideCard();
+    const v = viewerEl();
+    v.querySelector('.sv-title').textContent = Z.title;
+    v.querySelector('.sv-note').textContent = Z.note || '';
+    const body = v.querySelector('.sv-body');
+    const c = Z.mesh.tex.canvas;
+    if (c.parentNode !== body) { body.innerHTML = ''; body.appendChild(c); } // the texture canvas itself: redraws show up live
+    v.hidden = false; openZoom = id;
+    const b = $('#btnScreen'); if (b) b.setAttribute('aria-pressed', 'true');
+  };
+  SDL.closeScreen = function () {
+    const v = $('#scrView');
+    if (v) { v.hidden = true; const c = v.querySelector('canvas'); if (c) c.remove(); }
+    openZoom = null;
+    const b = $('#btnScreen'); if (b) b.setAttribute('aria-pressed', 'false');
+  };
+  SDL.toggleScreen = () => (openZoom ? SDL.closeScreen() : SDL.openScreen());
+  SDL.font =(px, weight = 500, fam = 'body') =>
     `${weight} ${px}px ${fam === 'mono' ? '"JetBrains Mono",Consolas,monospace' : '"Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif'}`;
   SDL.roundRect = function (ctx, x, y, w, h, r) {
     ctx.beginPath();
@@ -306,6 +348,7 @@
       if (moved > 6) return;
       const id = hit(e);
       if (id && onPick) onPick(id);
+      else if (!id) SDL.hideCard(); // click on empty space closes the info card
     });
     let lastHover = 0;
     canvas.addEventListener('pointermove', (e) => {
@@ -576,6 +619,7 @@
     $('#prevBtn').onclick = () => SDL.go(CH.idx - 1);
     $('#nextBtn').onclick = () => SDL.go(CH.idx + 1);
     document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') { SDL.closeScreen(); SDL.hideCard(); return; }
       if (e.target.closest('input,textarea,select,[contenteditable]')) return;
       if (e.altKey || e.ctrlKey || e.metaKey) return;
       if (e.key === 'ArrowRight' || e.key === 'PageDown') { SDL.go(CH.idx + 1); e.preventDefault(); }
@@ -597,6 +641,13 @@
       };
     });
     $('#btnTheme').onclick = SDL.toggleTheme;
+    if (SDL.hasZoomable() && !$('#btnScreen')) {
+      const b = document.createElement('button');
+      b.type = 'button'; b.id = 'btnScreen'; b.className = 'tbtn'; b.textContent = '📺 螢幕'; b.setAttribute('aria-pressed', 'false');
+      b.title = '放大檢視場景中的螢幕內容（Esc 關閉）';
+      b.onclick = SDL.toggleScreen;
+      $('#btnStop').before(b);
+    }
     initReaderTools();
     const start = idxFromHash();
     SDL.go(start >= 0 ? start : 0, true);
@@ -698,5 +749,8 @@
       b.addEventListener('click', (e) => { e.preventDefault(); const j = CH.list.findIndex((x) => x.id === b.dataset.ch); if (j >= 0) SDL.go(j); });
     });
   }
-  SDL.pick = function (id) { SDL.showCard(id); SDL.highlight(id); };
+  SDL.pick = function (id) {
+    if (zoomables[id]) { SDL.openScreen(id); return; } // screens open the large live viewer instead of a card
+    SDL.showCard(id); SDL.highlight(id);
+  };
 })();
