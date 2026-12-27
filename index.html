@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>SDL 論文 3D 導讀</title>
-<meta name="description" content="兩篇自駕實驗室（SDL）論文的互動式 three.js 導讀：CLAIRify（Autonomous Robots 2023）與自適應奈米粒子洗滌平台（Chem. Eng. J. 2026）">
+<meta name="description" content="三篇自駕實驗室（SDL）論文的互動式 three.js 導讀：CLAIRify（Autonomous Robots 2023）、自適應奈米粒子洗滌平台（Chem. Eng. J. 2026）、RobInHood（Digital Discovery 2026）">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=JetBrains+Mono:wght@400;600&family=Noto+Sans+TC:wght@400;500;700&display=swap">
@@ -24,7 +24,7 @@
 <main class="land">
   <div class="topbar"><button class="tbtn" id="btnTheme" type="button" title="切換淺色／深色">◐ 淺色／深色</button></div>
   <h1>SDL 論文 <b>3D</b> 導讀</h1>
-  <p class="lead">兩篇自駕實驗室（self-driving lab）論文的互動式學習頁：依論文章節逐段整理重點、所有數字與表格，搭配 three.js 3D 場景重現實驗流程，並對照官方 GitHub 程式碼。直接用瀏覽器打開，不需要安裝。</p>
+  <p class="lead">三篇自駕實驗室（self-driving lab）論文的互動式學習頁：依論文章節逐段整理重點、所有數字與表格，搭配 three.js 3D 場景重現實驗流程，並對照官方 GitHub 程式碼。直接用瀏覽器打開，不需要安裝。</p>
   <div class="cards">
     <a class="pcard" href="clairify.html">
       <span class="art" aria-hidden="true">
@@ -73,9 +73,29 @@
         <ul><li>依 SI 照片與影片重建的 3D 平台：Doosan 手臂、換夾爪、離心機自動門、旋蓋機、分注器、超音波槽</li><li>YOLACT 轉子角度排序、Latent Mask R-CNN 不確定度與 60° 重拍</li><li>GPT-4o-mini＋RAG 配方、失敗回饋迴圈</li><li>SI 影片 S1–S3 的時間軸，並用 3D 依 Video S1 順序重演</li><li>17 章，含 SI 的 Table S1–S6、合成與電化學細節</li></ul>
       </span>
     </a>
+    <a class="pcard" href="robinhood.html">
+      <span class="art" aria-hidden="true">
+        <svg viewBox="0 0 320 170">
+          <rect x="44" y="26" width="232" height="16" rx="4" class="mut" opacity=".35"/><rect x="142" y="6" width="36" height="20" class="mut" opacity=".25"/>
+          <path class="ink" d="M50 42v106M270 42v106M40 148h240"/>
+          <path class="ink" d="M146 148v-34l-12-28 34-20 26 22v14" stroke-width="5"/><circle cx="146" cy="114" r="6" class="acc"/><circle cx="134" cy="86" r="6" class="acc"/><circle cx="168" cy="66" r="6" class="acc"/>
+          <rect x="188" y="102" width="12" height="20" rx="2" class="s3"/><rect x="180" y="138" width="34" height="10" rx="2" class="mut" opacity=".6"/>
+          <g class="s1"><rect x="62" y="60" width="9" height="16" rx="2"/><rect x="76" y="60" width="9" height="16" rx="2"/><rect x="90" y="60" width="9" height="16" rx="2"/><rect x="62" y="86" width="9" height="16" rx="2"/><rect x="76" y="86" width="9" height="16" rx="2"/><rect x="90" y="86" width="9" height="16" rx="2"/></g>
+          <path class="ink" d="M56 78h50M56 104h50"/>
+          <path d="M232 78h28l-11 22h-6z" class="s2" opacity=".7"/><path class="ink" d="M246 100v14m-10 34v-22h20v22"/>
+          <text x="62" y="136">50 cm 深</text>
+        </svg>
+      </span>
+      <span class="body">
+        <span class="yr">Digital Discovery 5 · 2026</span>
+        <h2>RobInHood: a robotic chemist in a fume hood</h2>
+        <p>Longley, Munguia-Galeano, Han <i>et al.</i>（利物浦大學）</p>
+        <ul><li>一般大小的抽氣櫃裡放進手臂和 14 個裝置，依作者公開的座標和 7 軸機構重建</li><li>一支樣品從秤粉、加液、關蓋、攪拌、過濾到拍照的完整動畫</li><li>用顏色估濃度、6 種染料判定多孔性的互動表</li><li>17 章，含 SI 的誤差表與程式碼觀察</li></ul>
+      </span>
+    </a>
   </div>
   <div class="foot">
-    <p><b>原文與程式碼</b>：<a href="https://doi.org/10.1007/s10514-023-10136-2" target="_blank" rel="noopener">CLAIRify 論文</a>（CC BY 4.0）· <a href="https://github.com/ac-rad/xdl-generation" target="_blank" rel="noopener">ac-rad/xdl-generation</a>（MIT）· <a href="https://doi.org/10.1016/j.cej.2026.178469" target="_blank" rel="noopener">洗滌平台論文</a>（CC BY-NC 4.0）· <a href="https://github.com/KIST-CSRC/washingModule" target="_blank" rel="noopener">KIST-CSRC/washingModule</a></p>
+    <p><b>原文與程式碼</b>：<a href="https://doi.org/10.1007/s10514-023-10136-2" target="_blank" rel="noopener">CLAIRify 論文</a>（CC BY 4.0）· <a href="https://github.com/ac-rad/xdl-generation" target="_blank" rel="noopener">ac-rad/xdl-generation</a>（MIT）· <a href="https://doi.org/10.1016/j.cej.2026.178469" target="_blank" rel="noopener">洗滌平台論文</a>（CC BY-NC 4.0）· <a href="https://github.com/KIST-CSRC/washingModule" target="_blank" rel="noopener">KIST-CSRC/washingModule</a> · <a href="https://doi.org/10.1039/d6dd00007j" target="_blank" rel="noopener">RobInHood 論文</a>（CC BY-NC 4.0）· <a href="https://github.com/cooper-group-uol-robotics/RobInHoodPy" target="_blank" rel="noopener">RobInHoodPy</a></p>
     <p>本站是個人學習用的非商業改寫與示意，不是論文作者的官方內容。3D 場景的尺寸、位置與部分模擬是示意，頁面上以標籤註明；數字以原文為準。</p>
   </div>
 </main>
