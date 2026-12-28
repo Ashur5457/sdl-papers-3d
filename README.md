@@ -13,6 +13,7 @@
 - 線上：GitHub Pages 網址（見 repo 右側 About）。
 - 離線：下載後直接雙擊 `index.html`。three.js 放在 `js/vendor/`，不需要網路（只有字型會改用系統字型）。
 - 左邊依論文章節排；右邊是重點與互動元件；中間 3D 可以拖曳旋轉、點設備看說明。← → 鍵切換章節，網址 `#c=章節` 可以直接分享某一章。
+- 中文解說影片：各頁右上角「▶ 中文影片」，或直接看 [CLAIRify](video/clairify-zh.mp4)、[奈米粒子洗滌](video/washing-zh.mp4)、[RobInHood](video/robinhood-zh.mp4)。旁白是合成語音，圖表照論文數據重畫，3D 片段是示意。
 - 右側閱讀欄：拖曳左邊緣調整寬度（雙擊還原），右上角 A−／A+ 調整字級；兩者都記在瀏覽器。
 - 場景中的螢幕：點螢幕（或它的標籤）、或按工具列的「📺 螢幕」，會在上方開啟放大檢視，動畫播放時即時更新；可切換「符合視窗／原始大小」，Esc 或 × 關閉。點設備出現的說明卡，點 3D 空白處或按 Esc 就會收起。
 - 洗滌頁的機器人動作有做穿模檢查（手臂連桿、夾爪、被夾的管子、門致動器對所有固定設備）；開關蓋時機、針頭深度、停放座等是示意。
@@ -41,6 +42,7 @@ js/washing.js         洗滌平台的章節、互動元件
 js/panda.js           Franka Panda 7 軸手臂：正向／反向運動學與外形
 js/robinhood-scene.js RobInHood 的抽氣櫃、15 個裝置與動作
 js/robinhood.js       RobInHood 的章節、互動元件
+video/*-zh.mp4        三篇的中文解說影片（1080p，各 13–17 MB）
 js/vendor/            three.js r128、OrbitControls（MIT）
 ```
 
@@ -48,6 +50,7 @@ js/vendor/            three.js r128、OrbitControls（MIT）
 
 - 本 repo 的程式碼：MIT（見 `LICENSE`）。
 - 論文內容是改寫與摘要，版權屬原作者：CLAIRify 論文為 CC BY 4.0；洗滌平台與 RobInHood 論文為 CC BY-NC 4.0（本站僅供非商業學習）。
+- `video/` 的影片同樣是改寫自論文：CLAIRify 影片依 CC BY 4.0 標示出處；洗滌與 RobInHood 影片只限非商業使用，不適用 MIT。
 - `js/clairify.js` 裡的 verifier 是 [ac-rad/xdl-generation](https://github.com/ac-rad/xdl-generation) `verifier/verify.py`（MIT）的 JavaScript 移植。
 - washingModule 沒有附授權檔，本站只描述其邏輯、引用很短的片段。
 - RobInHoodPy、RobInHoodWorkflows 沒有附授權檔，本站沒有收錄其程式碼或照片，只使用座標、設定值等事實，以及由公開照片重算的顏色數值。

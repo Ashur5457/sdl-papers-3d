@@ -73,6 +73,11 @@ pre code{background:none;border:none;padding:0}
 #top .links{display:flex;gap:6px;flex:none}
 .chip,.tbtn{display:inline-flex;align-items:center;gap:5px;border:1px solid var(--line);background:var(--panel);border-radius:999px;padding:3px 10px;font-size:12.5px;text-decoration:none;color:var(--ink);cursor:pointer;white-space:nowrap}
 .chip:hover,.tbtn:hover{border-color:var(--accent);color:var(--accent)}
+#btnVideo{border-color:var(--accent);background:var(--accent-soft)}
+#videoDlg{width:min(1100px,94vw,calc(150vh - 90px));max-width:none;padding:10px;border:1px solid var(--line);border-radius:12px;background:var(--panel)}
+#videoDlg::backdrop{background:rgba(0,0,0,.6)}
+#videoDlg form{display:flex;justify-content:flex-end;margin-bottom:8px}
+#videoDlg video{display:block;width:100%;aspect-ratio:16/9;background:#000;border-radius:8px}
 #navSelect{display:none;max-width:220px;border:1px solid var(--line);border-radius:8px;background:var(--panel);padding:4px 6px}
 
 #nav{grid-area:nav;background:var(--panel);border-right:1px solid var(--line);overflow:auto;padding:10px 8px 20px}

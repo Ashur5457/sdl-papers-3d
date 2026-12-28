@@ -600,6 +600,21 @@
   function loadSeen() { try { return new Set(JSON.parse(localStorage.getItem(SEEN_KEY()) || '[]')); } catch (e) { return new Set(); } }
   function saveSeen(s) { try { localStorage.setItem(SEEN_KEY(), JSON.stringify([...s])); } catch (e) { /* ignore */ } }
 
+  // 中文影片：沒有 JS 時連結直接開 mp4；有 JS 時在頁面上播放，關閉就卸載影片
+  function openVideo(e) {
+    if (e.ctrlKey || e.metaKey || e.shiftKey) return;
+    e.preventDefault();
+    const d = document.createElement('dialog');
+    d.id = 'videoDlg';
+    d.innerHTML = '<form method="dialog"><button class="tbtn">✕ 關閉</button></form><video controls autoplay playsinline></video>';
+    d.lastChild.src = e.currentTarget.href;
+    d.onkeydown = (k) => k.stopPropagation(); // ← → 留給影片，不切換章節
+    d.onclick = (c) => { if (c.target === d) d.close(); };
+    d.onclose = () => d.remove();
+    document.body.append(d);
+    d.showModal();
+  }
+
   SDL.initChapters = function (list, opts = {}) {
     CH.list = list; CH.opts = opts;
     const seen = loadSeen();
@@ -641,6 +656,7 @@
       };
     });
     $('#btnTheme').onclick = SDL.toggleTheme;
+    $('#btnVideo').onclick = openVideo;
     if (SDL.hasZoomable() && !$('#btnScreen')) {
       const b = document.createElement('button');
       b.type = 'button'; b.id = 'btnScreen'; b.className = 'tbtn'; b.textContent = '📺 螢幕'; b.setAttribute('aria-pressed', 'false');
