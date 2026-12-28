@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>SDL 論文 3D 導讀</title>
-<meta name="description" content="三篇自駕實驗室（SDL）論文的互動式 three.js 導讀：CLAIRify（Autonomous Robots 2023）、自適應奈米粒子洗滌平台（Chem. Eng. J. 2026）、RobInHood（Digital Discovery 2026）">
+<meta name="description" content="自駕實驗室（SDL）論文的互動式 three.js 導讀與中文解說影片：CLAIRify（Autonomous Robots 2023）、自適應奈米粒子洗滌平台（Chem. Eng. J. 2026）、RobInHood（Digital Discovery 2026）">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=JetBrains+Mono:wght@400;600&family=Noto+Sans+TC:wght@400;500;700&display=swap">
@@ -17,6 +17,7 @@
   .art .acc{fill:var(--accent)}
   .art .s1{fill:var(--s1)} .art .s2{fill:var(--s2)} .art .s3{fill:var(--s3)}
   .art text{font-family:var(--mono);font-size:12px;fill:var(--muted)}
+  .land h2.sec{font-family:var(--display);font-size:22px;margin:34px 0 4px}
   .topbar{display:flex;justify-content:flex-end;margin-bottom:8px}
 </style>
 </head>
@@ -94,9 +95,63 @@
       </span>
     </a>
   </div>
+  <h2 class="sec">只有影片的論文</h2>
+  <p class="lead">這三篇沒有 3D 導讀頁，點卡片直接看中文解說影片。畫面全部重畫，旁白是合成語音。</p>
+  <div class="cards">
+    <a class="pcard" href="video/pouring-zh.mp4">
+      <span class="art" aria-hidden="true">
+        <svg viewBox="0 0 320 170">
+          <path class="ink" d="M40 150v-44l34-46 48-14"/><circle cx="40" cy="106" r="6" class="acc"/><circle cx="74" cy="60" r="6" class="acc"/>
+          <g transform="rotate(62 150 56)"><path d="M132 52h36v24a4 4 0 0 1-4 4h-28a4 4 0 0 1-4-4z" class="s1" opacity=".5"/><path class="ink" d="M132 30v46a4 4 0 0 0 4 4h28a4 4 0 0 0 4-4V30"/></g>
+          <path class="ink" d="M182 74c10 8 12 20 12 44" style="stroke:var(--s1);stroke-width:4"/>
+          <path d="M172 118h48v28a4 4 0 0 1-4 4h-40a4 4 0 0 1-4-4z" class="s1" opacity=".5"/><path class="ink" d="M172 92v54a4 4 0 0 0 4 4h40a4 4 0 0 0 4-4V92"/>
+          <path class="ink" d="M60 28c50-22 120-18 190 60" stroke-dasharray="4 7"/><path class="ink" d="M250 88l-2-11m2 11-11-2"/>
+          <text x="232" y="120">杯子多大？</text><text x="232" y="138">多滿？在哪？</text>
+        </svg>
+      </span>
+      <span class="body">
+        <span class="yr">IEEE Trans. Ind. Informat. 21(12) · 2025 · 影片 3:48</span>
+        <h2>Human Robot Pouring Skill Transfer in Material Synthesis Using Vision-Based DMPs</h2>
+        <p>Yu, Liu, He <i>et al.</i></p>
+        <ul><li>人帶著手臂倒幾次，機器人學會倒液體的動作</li><li>相機看杯子大小、液體多滿、位置，再調整動作</li></ul>
+      </span>
+    </a>
+    <a class="pcard" href="video/liquid-level-zh.mp4">
+      <span class="art" aria-hidden="true">
+        <svg viewBox="0 0 320 170">
+          <path d="M60 86h64v54a8 8 0 0 1-8 8H68a8 8 0 0 1-8-8z" class="s3" opacity=".55"/><path class="ink" d="M60 26v114a8 8 0 0 0 8 8h48a8 8 0 0 0 8-8V26"/>
+          <rect x="50" y="20" width="84" height="134" class="ink" stroke-dasharray="6 5"/><rect x="55" y="84" width="74" height="67" class="ink" style="stroke:var(--accent)" stroke-dasharray="6 5"/>
+          <text x="156" y="62">液體的高度</text><text x="156" y="114">杯子的高度</text>
+          <path class="ink" d="M156 84h74"/><text x="244" y="89">= 幾分滿</text>
+        </svg>
+      </span>
+      <span class="body">
+        <span class="yr">仪器仪表学报 44(10) · 2023 · 影片 3:53</span>
+        <h2>机械臂倒液任务中透明容器的液位高度视觉检测与控制</h2>
+        <p>朱美强、汤力凡、王鸿璞等（中国矿业大学）</p>
+        <ul><li>不量公分，看液體占杯子的比例</li><li>快到目標時提早放慢，倒 200 次的結果</li></ul>
+      </span>
+    </a>
+    <a class="pcard" href="video/heinsight-zh.mp4">
+      <span class="art" aria-hidden="true">
+        <svg viewBox="0 0 320 170">
+          <path d="M52 74h70v66a8 8 0 0 1-8 8H60a8 8 0 0 1-8-8z" class="s1" opacity=".4"/><path class="ink" d="M52 40v100a8 8 0 0 0 8 8h54a8 8 0 0 0 8-8V40M44 38h86M87 14v112M70 126h34"/>
+          <g class="s2"><circle cx="64" cy="141" r="4"/><circle cx="74" cy="141" r="4"/><circle cx="84" cy="141" r="4"/><circle cx="94" cy="141" r="4"/><circle cx="104" cy="141" r="4"/><circle cx="66" cy="104" r="3"/><circle cx="108" cy="92" r="3"/><circle cx="104" cy="114" r="3"/></g>
+          <path d="M182 92L126 58v76z" class="acc" opacity=".14"/><circle cx="196" cy="92" r="20" class="ink"/><circle cx="196" cy="92" r="8" class="acc"/><path class="ink" d="M196 112v32m-16 4h32"/>
+          <text x="232" y="66">多少？</text><text x="232" y="92">多混濁？</text><text x="232" y="118">沉底了嗎？</text>
+        </svg>
+      </span>
+      <span class="body">
+        <span class="yr">Chemical Science 15 · 2024 · 影片 4:09</span>
+        <h2>Keeping an “eye” on the experiment: computer vision for real-time monitoring and control（HeinSight2.0）</h2>
+        <p>El-khawaldeh <i>et al.</i>（英屬哥倫比亞大學、輝瑞）</p>
+        <ul><li>用網路攝影機看液面、混濁度和瓶底粉末</li><li>看到變化才補液、加熱或降溫</li></ul>
+      </span>
+    </a>
+  </div>
   <div class="foot">
-    <p><b>中文解說影片</b>：<a href="video/clairify-zh.mp4">CLAIRify（3:44）</a> · <a href="video/washing-zh.mp4">奈米粒子洗滌（4:05）</a> · <a href="video/robinhood-zh.mp4">RobInHood（3:40）</a></p>
-    <p><b>原文與程式碼</b>：<a href="https://doi.org/10.1007/s10514-023-10136-2" target="_blank" rel="noopener">CLAIRify 論文</a>（CC BY 4.0）· <a href="https://github.com/ac-rad/xdl-generation" target="_blank" rel="noopener">ac-rad/xdl-generation</a>（MIT）· <a href="https://doi.org/10.1016/j.cej.2026.178469" target="_blank" rel="noopener">洗滌平台論文</a>（CC BY-NC 4.0）· <a href="https://github.com/KIST-CSRC/washingModule" target="_blank" rel="noopener">KIST-CSRC/washingModule</a> · <a href="https://doi.org/10.1039/d6dd00007j" target="_blank" rel="noopener">RobInHood 論文</a>（CC BY-NC 4.0）· <a href="https://github.com/cooper-group-uol-robotics/RobInHoodPy" target="_blank" rel="noopener">RobInHoodPy</a></p>
+    <p><b>中文解說影片</b>：<a href="video/clairify-zh.mp4">CLAIRify（3:44）</a> · <a href="video/washing-zh.mp4">奈米粒子洗滌（4:05）</a> · <a href="video/robinhood-zh.mp4">RobInHood（3:40）</a> · <a href="video/pouring-zh.mp4">倒液技能模仿（3:48）</a> · <a href="video/liquid-level-zh.mp4">液位視覺（3:53）</a> · <a href="video/heinsight-zh.mp4">HeinSight2.0（4:09）</a></p>
+    <p><b>原文與程式碼</b>：<a href="https://doi.org/10.1007/s10514-023-10136-2" target="_blank" rel="noopener">CLAIRify 論文</a>（CC BY 4.0）· <a href="https://github.com/ac-rad/xdl-generation" target="_blank" rel="noopener">ac-rad/xdl-generation</a>（MIT）· <a href="https://doi.org/10.1016/j.cej.2026.178469" target="_blank" rel="noopener">洗滌平台論文</a>（CC BY-NC 4.0）· <a href="https://github.com/KIST-CSRC/washingModule" target="_blank" rel="noopener">KIST-CSRC/washingModule</a> · <a href="https://doi.org/10.1039/d6dd00007j" target="_blank" rel="noopener">RobInHood 論文</a>（CC BY-NC 4.0）· <a href="https://github.com/cooper-group-uol-robotics/RobInHoodPy" target="_blank" rel="noopener">RobInHoodPy</a> · <a href="https://doi.org/10.1109/TII.2025.3594265" target="_blank" rel="noopener">倒液技能模仿論文</a>（© IEEE）· <a href="https://doi.org/10.19650/j.cnki.cjsi.J2311090" target="_blank" rel="noopener">液位視覺論文</a>（版權屬原作者與期刊）· <a href="https://doi.org/10.1039/d3sc05491h" target="_blank" rel="noopener">HeinSight2.0 論文</a>（CC BY-NC 4.0）</p>
     <p>本站是個人學習用的非商業改寫與示意，不是論文作者的官方內容。3D 場景的尺寸、位置與部分模擬是示意，頁面上以標籤註明；數字以原文為準。</p>
   </div>
 </main>
