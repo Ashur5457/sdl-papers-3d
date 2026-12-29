@@ -1,6 +1,6 @@
 # sdl-papers-3d：SDL 論文 3D 導讀
 
-三篇自駕實驗室（self-driving lab, SDL）論文的互動式 three.js 學習頁。依論文章節整理重點、數字與表格，用 3D 場景重現實驗流程，並對照官方 GitHub 程式碼。另有三篇只有中文解說影片。
+三篇自駕實驗室（self-driving lab, SDL）論文的互動式 three.js 學習頁。依論文章節整理重點、數字與表格，用 3D 場景重現實驗流程，並對照官方 GitHub 程式碼。另有七篇只有中文解說影片。
 
 | 頁面 | 論文 | 官方程式碼 |
 |---|---|---|
@@ -12,6 +12,10 @@
 
 | 影片 | 論文 |
 |---|---|
+| [a-lab-zh.mp4](video/a-lab-zh.mp4) | Szymanski N. J., Rendy B., Fei Y. *et al.* **An autonomous laboratory for the accelerated synthesis of inorganic materials**（A-Lab）. *Nature* 624, 86–91 (2023). [doi:10.1038/s41586-023-06734-w](https://doi.org/10.1038/s41586-023-06734-w)；作者更正 *Nature* 650, E1 (2026). [doi:10.1038/s41586-025-09992-y](https://doi.org/10.1038/s41586-025-09992-y) |
+| [robot-grinding-zh.mp4](video/robot-grinding-zh.mp4) | Nakajima, Takamoto, Takeichi, Ono **Acoustic emission-based monitoring for size-controlled robotic powder grinding.** *RSC Adv.* 16, 65550–65559 (2026). [doi:10.1039/d6ra06905c](https://doi.org/10.1039/d6ra06905c) |
+| [robot-xrd-relay-zh.mp4](video/robot-xrd-relay-zh.mp4) | Lunt A. M., Fakhruldeen H., Pizzuto G. *et al.* **Modular, multi-robot integration of laboratories: an autonomous workflow for solid-state chemistry.** *Chem. Sci.* 15, 2456–2463 (2024). [doi:10.1039/d3sc06206f](https://doi.org/10.1039/d3sc06206f) |
+| [mini-jar-xray-zh.mp4](video/mini-jar-xray-zh.mp4) | Lampronti G. I., Michalchuk A. A. L., Mazzeo P. P. *et al.* **Changing the game of time resolved X-ray diffraction on the mechanochemistry playground by downsizing.** *Nat. Commun.* 12, 6134 (2021). [doi:10.1038/s41467-021-26264-1](https://doi.org/10.1038/s41467-021-26264-1) |
 | [pouring-zh.mp4](video/pouring-zh.mp4) | Yu X., Liu H., He W. *et al.* **Human Robot Pouring Skill Transfer in Material Synthesis Using Vision-Based DMPs.** *IEEE Trans. Ind. Informat.* 21(12), 9263 (2025). [doi:10.1109/TII.2025.3594265](https://doi.org/10.1109/TII.2025.3594265) |
 | [liquid-level-zh.mp4](video/liquid-level-zh.mp4) | 朱美强、汤力凡、王鸿璞等 **机械臂倒液任务中透明容器的液位高度视觉检测与控制** 仪器仪表学报 44(10) (2023). [doi:10.19650/j.cnki.cjsi.J2311090](https://doi.org/10.19650/j.cnki.cjsi.J2311090) |
 | [heinsight-zh.mp4](video/heinsight-zh.mp4) | El-khawaldeh R. *et al.* **Keeping an “eye” on the experiment: computer vision for real-time monitoring and control**（HeinSight2.0）. *Chem. Sci.* 15, 1271–1282 (2024). [doi:10.1039/d3sc05491h](https://doi.org/10.1039/d3sc05491h) |
@@ -21,7 +25,7 @@
 - 線上：GitHub Pages 網址（見 repo 右側 About）。
 - 離線：下載後直接雙擊 `index.html`。three.js 放在 `js/vendor/`，不需要網路（只有字型會改用系統字型）。
 - 左邊依論文章節排；右邊是重點與互動元件；中間 3D 可以拖曳旋轉、點設備看說明。← → 鍵切換章節，網址 `#c=章節` 可以直接分享某一章。
-- 中文解說影片：首頁下方的影片卡片、各頁右上角「▶ 中文影片」，或直接看 [CLAIRify](video/clairify-zh.mp4)、[奈米粒子洗滌](video/washing-zh.mp4)、[RobInHood](video/robinhood-zh.mp4)。旁白是合成語音，圖表照論文數據重畫，3D 片段是示意。
+- 中文解說影片：首頁下方的影片卡片、各頁右上角「▶ 中文影片」，或直接看 [CLAIRify](video/clairify-zh.mp4)、[奈米粒子洗滌](video/washing-zh.mp4)、[RobInHood](video/robinhood-zh.mp4)。旁白是合成語音；這三支的圖表照論文數據重畫，3D 片段是示意。
 - 右側閱讀欄：拖曳左邊緣調整寬度（雙擊還原），右上角 A−／A+ 調整字級；兩者都記在瀏覽器。
 - 場景中的螢幕：點螢幕（或它的標籤）、或按工具列的「📺 螢幕」，會在上方開啟放大檢視，動畫播放時即時更新；可切換「符合視窗／原始大小」，Esc 或 × 關閉。點設備出現的說明卡，點 3D 空白處或按 Esc 就會收起。
 - 洗滌頁的機器人動作有做穿模檢查（手臂連桿、夾爪、被夾的管子、門致動器對所有固定設備）；開關蓋時機、針頭深度、停放座等是示意。
@@ -50,7 +54,7 @@ js/washing.js         洗滌平台的章節、互動元件
 js/panda.js           Franka Panda 7 軸手臂：正向／反向運動學與外形
 js/robinhood-scene.js RobInHood 的抽氣櫃、15 個裝置與動作
 js/robinhood.js       RobInHood 的章節、互動元件
-video/*-zh.mp4        六篇的中文解說影片（1080p）
+video/*-zh.mp4        十篇的中文解說影片（1080p）
 js/vendor/            three.js r128、OrbitControls（MIT）
 ```
 
@@ -60,6 +64,7 @@ js/vendor/            three.js r128、OrbitControls（MIT）
 - 論文內容是改寫與摘要，版權屬原作者：CLAIRify 論文為 CC BY 4.0；洗滌平台與 RobInHood 論文為 CC BY-NC 4.0（本站僅供非商業學習）。
 - `video/` 的影片同樣是改寫自論文：CLAIRify 影片依 CC BY 4.0 標示出處；洗滌與 RobInHood 影片只限非商業使用，不適用 MIT。
 - `video/pouring-zh.mp4` 和 `video/liquid-level-zh.mp4` 的論文沒有開放授權（分別是 © IEEE、版權屬原作者與期刊）：影片只用自己的話介紹事實與數字，畫面全部重畫，沒有收錄原文、原圖或照片，不適用 MIT。`video/heinsight-zh.mp4` 改寫自 CC BY-NC 4.0 的論文，只限非商業使用。
+- 下面四支影片用了論文和補充資料裡的照片、圖和影片，有裁切和加註，畫面上標了出處，不適用本 repo 的 MIT：`video/a-lab-zh.mp4`（論文和作者更正，CC BY 4.0）、`video/mini-jar-xray-zh.mp4`（CC BY 4.0）、`video/robot-grinding-zh.mp4` 和 `video/robot-xrd-relay-zh.mp4`（都是 CC BY-NC 3.0，只限非商業使用）。
 - `js/clairify.js` 裡的 verifier 是 [ac-rad/xdl-generation](https://github.com/ac-rad/xdl-generation) `verifier/verify.py`（MIT）的 JavaScript 移植。
 - washingModule 沒有附授權檔，本站只描述其邏輯、引用很短的片段。
 - RobInHoodPy、RobInHoodWorkflows 沒有附授權檔，本站沒有收錄其程式碼或照片，只使用座標、設定值等事實，以及由公開照片重算的顏色數值。
