@@ -1,6 +1,6 @@
 # sdl-papers-3d：SDL 論文 3D 導讀
 
-三篇自駕實驗室（self-driving lab, SDL）論文的互動式 three.js 學習頁。依論文章節整理重點、數字與表格，用 3D 場景重現實驗流程，並對照官方 GitHub 程式碼。另有七篇只有中文解說影片。
+三篇自駕實驗室（self-driving lab, SDL）論文的互動式 three.js 學習頁。依論文章節整理重點、數字與表格，用 3D 場景重現實驗流程，並對照官方 GitHub 程式碼。另有十二篇只有中文解說影片。
 
 | 頁面 | 論文 | 官方程式碼 |
 |---|---|---|
@@ -12,6 +12,11 @@
 
 | 影片 | 論文 |
 |---|---|
+| [flip-zh.mp4](video/flip-zh.mp4) | Radulov N., Wright A., Little T., Cooper A. I., Pizzuto G. **FLIP: Flowability-Informed Powder Weighing.** arXiv:2506.03896v2 (2025). [arXiv](https://arxiv.org/abs/2506.03896) |
+| [scu-hand-zh.mp4](video/scu-hand-zh.mp4) | Takahashi T., Nakajima Y., Beltran-Hernandez C. C. *et al.* **SCU-Hand with Integrated Single-Sheet Valve: A Funnel-Shaped Robotic Hand for Milligram-Scale Powder Handling.** arXiv:2512.07091v2 (2026). [arXiv](https://arxiv.org/abs/2512.07091) |
+| [scraping-zh.mp4](video/scraping-zh.mp4) | Cetin C., Pouli S., Pizzuto G. **Learning Adaptive Force Control for Contact-Rich Sample Scraping with Heterogeneous Materials.** arXiv:2603.10979v1 (2026). [arXiv](https://arxiv.org/abs/2603.10979) |
+| [grinding-zh.mp4](video/grinding-zh.mp4) | Nakajima Y., Hamaya M., Tanaka K. *et al.* **Robotic Powder Grinding with Audio-Visual Feedback for Laboratory Automation in Materials Science.** *IEEE/RSJ IROS* (2023). [作者的專案頁](https://omron-sinicx.github.io/powder-grinding)、[作者影片](https://www.youtube.com/watch?v=xh8SjushqTM) |
+| [labrobfail-zh.mp4](video/labrobfail-zh.mp4) | Wang H., Sun B., Zou A. *et al.* **LabRobFail: A Benchmark for Robotic Failure Analysis in Chemical Self-driving Laboratory.** arXiv:2607.23704v2 (2026). [arXiv](https://arxiv.org/abs/2607.23704) |
 | [a-lab-zh.mp4](video/a-lab-zh.mp4) | Szymanski N. J., Rendy B., Fei Y. *et al.* **An autonomous laboratory for the accelerated synthesis of inorganic materials**（A-Lab）. *Nature* 624, 86–91 (2023). [doi:10.1038/s41586-023-06734-w](https://doi.org/10.1038/s41586-023-06734-w)；作者更正 *Nature* 650, E1 (2026). [doi:10.1038/s41586-025-09992-y](https://doi.org/10.1038/s41586-025-09992-y) |
 | [robot-grinding-zh.mp4](video/robot-grinding-zh.mp4) | Nakajima, Takamoto, Takeichi, Ono **Acoustic emission-based monitoring for size-controlled robotic powder grinding.** *RSC Adv.* 16, 65550–65559 (2026). [doi:10.1039/d6ra06905c](https://doi.org/10.1039/d6ra06905c) |
 | [robot-xrd-relay-zh.mp4](video/robot-xrd-relay-zh.mp4) | Lunt A. M., Fakhruldeen H., Pizzuto G. *et al.* **Modular, multi-robot integration of laboratories: an autonomous workflow for solid-state chemistry.** *Chem. Sci.* 15, 2456–2463 (2024). [doi:10.1039/d3sc06206f](https://doi.org/10.1039/d3sc06206f) |
@@ -54,7 +59,7 @@ js/washing.js         洗滌平台的章節、互動元件
 js/panda.js           Franka Panda 7 軸手臂：正向／反向運動學與外形
 js/robinhood-scene.js RobInHood 的抽氣櫃、15 個裝置與動作
 js/robinhood.js       RobInHood 的章節、互動元件
-video/*-zh.mp4        十篇的中文解說影片（1080p）
+video/*-zh.mp4        十五篇的中文解說影片（1080p）
 js/vendor/            three.js r128、OrbitControls（MIT）
 ```
 
@@ -64,6 +69,7 @@ js/vendor/            three.js r128、OrbitControls（MIT）
 - 論文內容是改寫與摘要，版權屬原作者：CLAIRify 論文為 CC BY 4.0；洗滌平台與 RobInHood 論文為 CC BY-NC 4.0（本站僅供非商業學習）。
 - `video/` 的影片同樣是改寫自論文：CLAIRify 影片依 CC BY 4.0 標示出處；洗滌與 RobInHood 影片只限非商業使用，不適用 MIT。
 - `video/pouring-zh.mp4` 和 `video/liquid-level-zh.mp4` 的論文沒有開放授權（分別是 © IEEE、版權屬原作者與期刊）：影片只用自己的話介紹事實與數字，畫面全部重畫，沒有收錄原文、原圖或照片，不適用 MIT。`video/heinsight-zh.mp4` 改寫自 CC BY-NC 4.0 的論文，只限非商業使用。
+- `video/flip-zh.mp4`、`video/scu-hand-zh.mp4`、`video/scraping-zh.mp4`、`video/grinding-zh.mp4`、`video/labrobfail-zh.mp4` 的論文沒有確認到開放授權（SCU-Hand 和邊看邊聽磨粉標示 © IEEE）：影片只用自己的話介紹事實與數字，畫面全部重畫，沒有收錄原文、原圖或照片，不適用 MIT。
 - 下面四支影片用了論文和補充資料裡的照片、圖和影片，有裁切和加註，畫面上標了出處，不適用本 repo 的 MIT：`video/a-lab-zh.mp4`（論文和作者更正，CC BY 4.0）、`video/mini-jar-xray-zh.mp4`（CC BY 4.0）、`video/robot-grinding-zh.mp4` 和 `video/robot-xrd-relay-zh.mp4`（都是 CC BY-NC 3.0，只限非商業使用）。
 - `js/clairify.js` 裡的 verifier 是 [ac-rad/xdl-generation](https://github.com/ac-rad/xdl-generation) `verifier/verify.py`（MIT）的 JavaScript 移植。
 - washingModule 沒有附授權檔，本站只描述其邏輯、引用很短的片段。
